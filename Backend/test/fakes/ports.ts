@@ -1,0 +1,43 @@
+import type { ApprovalView, BidView, CaseDecisionView, Kobo, ListingForDeal, MandateView, Ports, Uuid } from '../../src/contracts/index.js';
+import type { AppContext } from '../../src/context.js';
+import { ZERO, kobo } from '../../src/platform/money/index.js';
+
+/** Facts the deal guards ask other modules for. Tests set these directly; anything unset is the safe answer. */
+export class World {
+  listing: ListingForDeal | null = null;
+  listingVisible = true;
+  mandate: MandateView | null = null;
+  /** What mandates.forDeal answers, when it differs from the active one. */
+  dealMandate: MandateView | null = null;
+  inspection: 'none' | 'confirmed' | 'completed' = 'none';
+  bids = new Map<Uuid, BidView>();
+  payoutAccountActive = false;
+  agreedTerms: { version: number; renterTotal: Kobo } | null = null;
+  held: Kobo = ZERO;
+  caseBlocks = false;
+  decisions = new Map<Uuid, CaseDecisionView>();
+  approvals = new Map<Uuid, ApprovalView>();
+
+  readonly ports: Pick<Ports, 'listings' | 'mandates' | 'inspections' | 'deals' | 'payoutAccounts' | 'terms' | 'payments' | 'cases' | 'approvals'> = {
+    listings: partial<Ports['listings']>({
+      getForDeal: async () => this.listing, isVisibleTo: async () => this.listingVisible,
+      lock: async () => { if (!this.listing) throw new Error('no listing'); return this.listing; },
+    }),
+    mandates: { active: async () => this.mandate, forDeal: async () => this.dealMandate ?? this.mandate, activeListingIds: async () => [] },
+    inspections: {
+      hasConfirmed: async () => this.inspection !== 'none', hasConfirmedOnDeal: async () => this.inspection !== 'none', hasCompletedOnDeal: async () => this.inspection === 'completed',
+    },
+    deals: partial<Ports['deals']>({ getBid: async (id) => this.bids.get(id) ?? null }),
+    payoutAccounts: partial<Ports['payoutAccounts']>({ hasActive: async () => this.payoutAccountActive }),
+    terms: partial<Ports['terms']>({
+      agreed: async (dealId) => this.agreedTerms && { dealId, ...this.agreedTerms, status: 'agreed', lines: [], landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null },
+    }),
+    payments: partial<Ports['payments']>({ heldForDeal: async () => this.held }),
+    cases: partial<Ports['cases']>({ blocksRelease: async () => this.caseBlocks, getDecision: async (id) => this.decisions.get(id) ?? null }),
+    approvals: { get: async (id) => this.approvals.get(id) ?? null },
+  };
+  bind(ctx: Pick<AppContext, 'bindPort'>) { for (const [name, port] of Object.entries(this.ports)) ctx.bindPort(name as keyof Ports, port as never); return this; }
+}
+const partial = <T extends object>(some: Partial<T>): T => new Proxy(some as T, {
+  get: (t, k) => Reflect.get(t, k) ?? (() => { throw new Error(`the test world has no ${String(k)}`); }),
+});

@@ -1,0 +1,728 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kribb API",
+    "version": "1.0.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "ErrorInput": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_FAILED",
+                  "UNAUTHENTICATED",
+                  "OTP_INVALID",
+                  "OTP_EXPIRED",
+                  "STEP_UP_REQUIRED",
+                  "PLAN_REQUIRED",
+                  "ROLE_NOT_ALLOWED",
+                  "NOT_A_PARTY",
+                  "MANDATE_SCOPE",
+                  "ONLY_LANDLORD_ACCEPTS",
+                  "ACCOUNT_SUSPENDED",
+                  "NOT_FOUND",
+                  "VERSION_CONFLICT",
+                  "STATE_CHANGED",
+                  "IDEMPOTENCY_CONFLICT",
+                  "DEAL_ALREADY_OPEN",
+                  "LISTING_HELD",
+                  "BID_NOT_ACTIVE",
+                  "TERMS_CHANGED",
+                  "CASE_OPEN",
+                  "OFFER_EXPIRED",
+                  "MANDATE_OFFER_LAPSED",
+                  "OFFER_BELOW_FLOOR",
+                  "SLOT_UNAVAILABLE",
+                  "LISTING_LIMIT_REACHED",
+                  "PHOTOS_REQUIRED",
+                  "PAYOUT_ACCOUNT_REQUIRED",
+                  "NAME_MISMATCH",
+                  "MOVE_IN_NOT_DUE",
+                  "REVIEW_NOT_ALLOWED",
+                  "NO_BOOST_CREDITS",
+                  "REVIEW_WINDOW_CLOSED",
+                  "SIGN_IN_PAUSED",
+                  "UPGRADE_REQUIRED",
+                  "RATE_LIMITED",
+                  "INTERNAL",
+                  "PROVIDER_ERROR",
+                  "PARTNER_UNAVAILABLE",
+                  "MAINTENANCE"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              "request_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "details",
+              "request_id"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "MoneyInput": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "currency": {
+            "type": "string",
+            "const": "NGN"
+          },
+          "display": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "display"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_FAILED",
+                  "UNAUTHENTICATED",
+                  "OTP_INVALID",
+                  "OTP_EXPIRED",
+                  "STEP_UP_REQUIRED",
+                  "PLAN_REQUIRED",
+                  "ROLE_NOT_ALLOWED",
+                  "NOT_A_PARTY",
+                  "MANDATE_SCOPE",
+                  "ONLY_LANDLORD_ACCEPTS",
+                  "ACCOUNT_SUSPENDED",
+                  "NOT_FOUND",
+                  "VERSION_CONFLICT",
+                  "STATE_CHANGED",
+                  "IDEMPOTENCY_CONFLICT",
+                  "DEAL_ALREADY_OPEN",
+                  "LISTING_HELD",
+                  "BID_NOT_ACTIVE",
+                  "TERMS_CHANGED",
+                  "CASE_OPEN",
+                  "OFFER_EXPIRED",
+                  "MANDATE_OFFER_LAPSED",
+                  "OFFER_BELOW_FLOOR",
+                  "SLOT_UNAVAILABLE",
+                  "LISTING_LIMIT_REACHED",
+                  "PHOTOS_REQUIRED",
+                  "PAYOUT_ACCOUNT_REQUIRED",
+                  "NAME_MISMATCH",
+                  "MOVE_IN_NOT_DUE",
+                  "REVIEW_NOT_ALLOWED",
+                  "NO_BOOST_CREDITS",
+                  "REVIEW_WINDOW_CLOSED",
+                  "SIGN_IN_PAUSED",
+                  "UPGRADE_REQUIRED",
+                  "RATE_LIMITED",
+                  "INTERNAL",
+                  "PROVIDER_ERROR",
+                  "PARTNER_UNAVAILABLE",
+                  "MAINTENANCE"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              "request_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "details",
+              "request_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "Money": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "currency": {
+            "type": "string",
+            "const": "NGN"
+          },
+          "display": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "display"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "degraded",
+                        "down"
+                      ]
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "checks": {
+                      "type": "object",
+                      "properties": {
+                        "db": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "down"
+                          ]
+                        },
+                        "redis": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "down"
+                          ]
+                        },
+                        "partner": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "down"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "db",
+                        "redis",
+                        "partner"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version",
+                    "checks"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "degraded",
+                        "down"
+                      ]
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "checks": {
+                      "type": "object",
+                      "properties": {
+                        "db": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "down"
+                          ]
+                        },
+                        "redis": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "down"
+                          ]
+                        },
+                        "partner": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "down"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "db",
+                        "redis",
+                        "partner"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version",
+                    "checks"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/config": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flags": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    },
+                    "prices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "product": {
+                            "type": "string"
+                          },
+                          "family": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "length_days": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Money"
+                                }
+                              },
+                              "required": [
+                                "length_days",
+                                "price"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "limits": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "product",
+                          "family",
+                          "options",
+                          "limits"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "limits": {
+                      "type": "object",
+                      "properties": {
+                        "min_photos": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "offer_floor_bps": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "pay_by_hours": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "early_access_hours": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "min_photos",
+                        "offer_floor_bps",
+                        "pay_by_hours",
+                        "early_access_hours"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "terms_versions": {
+                      "type": "object",
+                      "properties": {
+                        "terms": {
+                          "type": "string"
+                        },
+                        "privacy": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "terms",
+                        "privacy"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "min_app_version": {
+                      "type": "string"
+                    },
+                    "system": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "degraded",
+                            "payments_paused",
+                            "maintenance",
+                            "read_only"
+                          ]
+                        },
+                        "until": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "until"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "degraded_features": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "flags",
+                    "prices",
+                    "limits",
+                    "terms_versions",
+                    "min_app_version",
+                    "system",
+                    "degraded_features"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/stream": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,18}$"
+            },
+            "in": "header",
+            "name": "last-event-id",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/event-stream. Each event has an id to send back as Last-Event-ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "description": "text/event-stream. Each event has an id to send back as Last-Event-ID."
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/stream": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,18}$"
+            },
+            "in": "header",
+            "name": "last-event-id",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/event-stream. Each event has an id to send back as Last-Event-ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "description": "text/event-stream. Each event has an id to send back as Last-Event-ID."
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

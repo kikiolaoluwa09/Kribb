@@ -1,0 +1,38 @@
+import * as Sentry from '@sentry/node';
+import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
+
+/** Requests, breadcrumbs and error messages can quote phone numbers and addresses, so only the type and stack leave. */
+export const scrubSentryEvent = <E extends Sentry.Event>(event: E): E => {
+  delete event.request; delete event.user; delete event.breadcrumbs; delete event.message; delete event.extra;
+  for (const e of event.exception?.values ?? []) delete e.value;
+  return event;
+};
+
+export type Telemetry = ReturnType<typeof createTelemetry>;
+
+/** Metrics are per app instance, so tests don't share a global registry. Alerts on them: ops/alerts.yml. */
+export const createTelemetry = (opts: { sentryDsn?: string | undefined; environment: string; defaults?: boolean }) => {
+  const registry = new Registry();
+  const registers = [registry];
+  if (opts.defaults) collectDefaultMetrics({ register: registry });
+  if (opts.sentryDsn) {
+    Sentry.init({
+      dsn: opts.sentryDsn,
+      environment: opts.environment,
+      dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, databaseQueryData: false, queues: false, stackFrameVariables: false },
+      beforeSend: scrubSentryEvent,
+    });
+  }
+  return {
+    registry,
+    httpDuration: new Histogram({ name: 'kribb_http_request_seconds', help: 'API latency', labelNames: ['method', 'route', 'status'], buckets: [0.025, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2.5, 10], registers }),
+    jobs: new Counter({ name: 'kribb_jobs_total', help: 'Jobs by result', labelNames: ['queue', 'result'], registers }),
+    deadLetters: new Counter({ name: 'kribb_dead_letters_total', help: 'Jobs that ran out of tries', labelNames: ['queue'], registers }),
+    financeAlerts: new Counter({ name: 'kribb_finance_alerts_total', help: 'Money problems a person must look at', labelNames: ['reason'], registers }),
+    providerCalls: new Counter({ name: 'kribb_provider_calls_total', help: 'Outbound provider calls', labelNames: ['provider', 'method', 'result'], registers }),
+    outboxLag: new Gauge({ name: 'kribb_outbox_lag_seconds', help: 'Age of the oldest undispatched event', registers }),
+    deniedActions: new Counter({ name: 'kribb_denied_actions_total', help: 'Denied money and staff actions', labelNames: ['action', 'code'], registers }),
+    dealTransitions: new Counter({ name: 'kribb_deal_transitions_total', help: 'Deal state changes', labelNames: ['event', 'to'], registers }),
+    captureError: (error: unknown, tags: Record<string, string> = {}): void => { Sentry.captureException(error, { tags }); },
+  };
+};

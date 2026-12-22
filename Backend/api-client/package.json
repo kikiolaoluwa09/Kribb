@@ -1,0 +1,12 @@
+{
+  "name": "@kribb/api-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed client for the Kribb API, generated from Backend/openapi.json",
+  "main": "index.ts",
+  "types": "index.ts",
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  }
+}
