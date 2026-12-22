@@ -42,7 +42,8 @@ export const EVENTS = {
   'security.new_device': define({ user_id: id, device_id: id, challenge_id: id, ip_country: z.string().nullable() }, everyone('user_id', 'device_id', 'challenge_id', 'ip_country')),
   'security.session_revoked': define({ user_id: id, session_id: id, reason: z.enum(['refresh_reused']) }, everyone('user_id', 'session_id', 'reason')),
   'security.number_changed': define({ user_id: id, number_change_id: id, payouts_frozen_until: z.iso.datetime() }, everyone('user_id', 'payouts_frozen_until')),
-  'security.number_change_failed': define({ user_id: id, number_change_id: id, reason: z.string() }, everyone('user_id', 'number_change_id', 'reason')),
+  /** Carries no reason: one of them would say that the new number already has an account. */
+  'security.number_change_failed': define({ user_id: id, number_change_id: id }, everyone('user_id', 'number_change_id')),
   /** The case module opens a security case from this. */
   'security.case_needed': define({ user_id: id, reason: z.enum(['not_me', 'number_change_review']), source_id: id }),
   'verification.updated': define({ check_id: id, subject_type: z.enum(['user', 'listing']), subject_id: id, kind: z.string(), status: z.enum(['pending', 'approved', 'failed', 'expired']), reason: z.string().nullable() }, everyone('check_id', 'subject_type', 'subject_id', 'kind', 'status', 'reason')),

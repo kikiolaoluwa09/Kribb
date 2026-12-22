@@ -136,7 +136,8 @@ export const registerAuthRoutes = (app: App, s: Services): void => {
   }, async (req, reply) => keyed.run(req, reply, {}, async (tx) => {
     const challenge = await otp.get(tx, req.body.challenge_id);
     if (challenge) {
-      const proof = req.body.code && !challenge.usedAt
+      // An unused number-change code went to the NEW number, perhaps mistyped. Its holder has no say over the account.
+      const proof = req.body.code && !challenge.usedAt && challenge.purpose !== 'number_change'
         ? await otp.attempt(tx, { challengeId: challenge.id, code: req.body.code }).catch((e: unknown) => { if (e instanceof AppError) return e; throw e; })
         : null;
       await accounts.reportNotMe(tx, challenge, proof !== null && !(proof instanceof AppError));

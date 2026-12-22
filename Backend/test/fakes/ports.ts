@@ -6,6 +6,7 @@ import { ZERO, kobo } from '../../src/platform/money/index.js';
 export class World {
   listing: ListingForDeal | null = null;
   listingVisible = true;
+  activeListings: Uuid[] = [];
   mandate: MandateView | null = null;
   /** What mandates.forDeal answers, when it differs from the active one. */
   dealMandate: MandateView | null = null;
@@ -24,7 +25,7 @@ export class World {
       getForDeal: async () => this.listing, isVisibleTo: async () => this.listingVisible,
       lock: async () => { if (!this.listing) throw new Error('no listing'); return this.listing; },
     }),
-    mandates: { active: async () => this.mandate, forDeal: async () => this.dealMandate ?? this.mandate, activeListingIds: async () => [] },
+    mandates: { active: async () => this.mandate, forDeal: async () => this.dealMandate ?? this.mandate, activeListingIds: async () => this.activeListings },
     inspections: {
       hasConfirmed: async () => this.inspection !== 'none', hasConfirmedOnDeal: async () => this.inspection !== 'none', hasCompletedOnDeal: async () => this.inspection === 'completed',
     },
