@@ -75,9 +75,11 @@ describe('worked deal', () => {
 });
 
 describe('money lint rule', () => {
+  // When CI=true the parser reads files from disk and ignores the text it is given, so that has to be off here.
+  const eslint = new ESLint({ overrideConfig: { languageOptions: { parserOptions: { disallowAutomaticSingleRunInference: true } } } });
   const lint = async (body: string) => {
     const code = `import { kobo, bps, applyBps } from '../../src/platform/money/index.js';\nimport type { Kobo } from '../../src/contracts/index.js';\nconst rent = kobo(100); const rate = bps(10); export const total: number[] = [rent, applyBps(rent, rate)];\n${body}\n`;
-    const [r] = await new ESLint().lintText(code, { filePath: 'test/fixtures/worked-deal.ts' });
+    const [r] = await eslint.lintText(code, { filePath: 'test/fixtures/worked-deal.ts' });
     return r!.messages.map((m) => m.ruleId);
   };
   it('fails on float or raw arithmetic with money', async () => {
