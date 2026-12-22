@@ -1,0 +1,206 @@
+// src/contracts/index.ts — the only thing modules import from each other.
+export type Uuid = string;
+export type Kobo = number & { readonly __kobo: unique symbol };   // safe integer, never fractional
+export type Bps  = number & { readonly __bps: unique symbol };    // 10% = 1000
+export type Role = 'renter' | 'landlord' | 'agent';
+export type StaffRole = 'case_reviewer' | 'case_lead' | 'listing_reviewer' | 'finance_ops' | 'support' | 'admin';
+export type Tx = { readonly __tx: unique symbol };                // the open Drizzle transaction
+export type Actor =
+  | { type: 'user'; id: Uuid; role: Role; sessionId: Uuid }
+  | { type: 'staff'; id: Uuid; roles: StaffRole[]; sessionId: Uuid }
+  | { type: 'system'; job: string }
+  | { type: 'partner'; eventId: Uuid };
+
+// ── 01 identity ──────────────────────────────────────────────
+export interface UserSummary { id: Uuid; firstName: string; lastName: string; roles: Role[]; status: string; showFirstName: boolean }
+export interface IdentityPort {
+  getUser(id: Uuid, tx?: Tx): Promise<UserSummary | null>;
+  findByPhone(e164: string): Promise<UserSummary | null>;
+  /** Decrypts. The caller must have passed authorize() for this viewer first. */
+  revealPhone(id: Uuid, purpose: 'deal_party' | 'voice_proxy' | 'sms' | 'staff_reveal'): Promise<string>;
+  maskedPhone(id: Uuid): Promise<string>;                          // 0803 ••• 4567
+  contactChannels(id: Uuid): Promise<{ email: string | null; pushTokens: { deviceId: Uuid; token: string }[] }>;
+  verifiedLegalName(id: Uuid): Promise<string | null>;             // from the approved identity check
+  lockSignIn(id: Uuid, reason: string, tx?: Tx): Promise<void>;
+  revokeAllSessions(id: Uuid, reason: string, tx?: Tx): Promise<void>;
+  anonymise(id: Uuid, tx: Tx): Promise<void>;                      // used by 11 only
+}
+export type CheckKind = 'phone' | 'identity' | 'lasrera' | 'ownership' | 'utility_bill' | 'landlord_id' | 'payout_name';
+export interface CheckView { id: Uuid; kind: CheckKind; status: 'pending' | 'approved' | 'failed' | 'expired'; checkedAt: Date | null; expiresAt: Date | null }
+export interface VerificationPort {
+  listChecks(subject: { type: 'user' | 'listing'; id: Uuid }): Promise<CheckView[]>;
+  isApproved(subject: { type: 'user' | 'listing'; id: Uuid }, kind: CheckKind, at: Date): Promise<boolean>;
+  isVerifiedAgent(userId: Uuid, at: Date): Promise<boolean>;       // computed, never stored (R21)
+  submitDocument(i: { subject: { type: 'user' | 'listing'; id: Uuid }; kind: CheckKind; documentKey: string; details?: Record<string, unknown> }, tx: Tx): Promise<Uuid>;
+}
+
+// ── 02 listings ──────────────────────────────────────────────
+export interface ListingForDeal {
+  id: Uuid; ownerId: Uuid; status: string; showingMode: 'agent' | 'direct'; annualRent: Kobo; cautionDeposit: Kobo;
+  openToOffers: boolean; earlyAccessUntil: Date | null; currentVersion: number; title: string; areaName: string;
+}
+export interface ListingPort {
+  getForDeal(id: Uuid, tx?: Tx): Promise<ListingForDeal | null>;
+  lock(id: Uuid, tx: Tx): Promise<ListingForDeal>;                 // SELECT … FOR UPDATE
+  /** Owner-only value. Returns null for anyone but the owning landlord. */
+  privateMinimumFor(viewer: Actor, id: Uuid): Promise<Kobo | null>;
+  exactLocation(id: Uuid): Promise<{ addressLine: string; lat: number; lng: number }>;  // caller must be authorised
+  isVisibleTo(viewer: Actor, id: Uuid, at: Date): Promise<boolean>;      // live + early-access rule
+  hold(id: Uuid, dealId: Uuid, until: Date, tx: Tx): Promise<void>;      // live → on_hold
+  releaseHold(id: Uuid, dealId: Uuid, tx: Tx): Promise<void>;            // on_hold | unavailable → live
+  markUnavailable(id: Uuid, dealId: Uuid, tx: Tx): Promise<void>;        // on_hold → unavailable
+  markLet(id: Uuid, dealId: Uuid, tx: Tx): Promise<void>;                // unavailable → let
+  goLiveIfApproved(id: Uuid, tx: Tx): Promise<boolean>;                  // G-13
+  liveCount(ownerOrAgentId: Uuid, role: 'landlord' | 'agent', tx?: Tx): Promise<number>;
+  pauseOverLimit(ownerOrAgentId: Uuid, role: 'landlord' | 'agent', limit: number, tx: Tx): Promise<Uuid[]>; // newest first, never in a deal
+  resumePlanPaused(ownerOrAgentId: Uuid, role: 'landlord' | 'agent', limit: number, tx: Tx): Promise<Uuid[]>;
+  touchRefreshed(ids: Uuid[], at: Date, tx: Tx): Promise<void>;
+  publishedVersion(id: Uuid, at: Date): Promise<{ version: number; snapshot: unknown } | null>;
+  matchForCriteria(ownerOrAgentId: Uuid, criteria: unknown): Promise<{ listingId: Uuid; score: number }[]>;
+}
+export interface SponsoredPort { activeBoosts(listingIds: Uuid[], at: Date): Promise<Set<Uuid>> }   // provided by 07
+
+// ── 03 deals, mandates, inspections ──────────────────────────
+export interface MandateView { id: Uuid; listingId: Uuid; agentId: Uuid; landlordId: Uuid; commissionBps: Bps; commissionPayer: 'renter' | 'landlord'; editScope: ('photos' | 'description' | 'features')[]; startsOn: string; endsOn: string }
+export interface MandatePort {
+  active(listingId: Uuid, tx?: Tx): Promise<MandateView | null>;
+  /** The mandate that earns commission on this deal: active now, or ended after its agent hosted an inspection (FR-8.7, E7). */
+  forDeal(dealId: Uuid, tx?: Tx): Promise<MandateView | null>;
+  activeListingIds(agentId: Uuid): Promise<Uuid[]>;
+}
+export interface InspectionPort {
+  hasConfirmed(renterId: Uuid, listingId: Uuid, tx?: Tx): Promise<boolean>;   // confirmed | completed | no_show
+  hasConfirmedOnDeal(dealId: Uuid, tx?: Tx): Promise<boolean>;
+}
+export interface DealView {
+  id: Uuid; reference: string; status: DealStatus; listingId: Uuid; renterId: Uuid; landlordId: Uuid; agentId: Uuid | null;
+  currentTermsVersion: number | null; agreedTermsVersion: number | null; payBy: Date | null; moveInOn: string | null;
+  renterConfirmedAt: Date | null; landlordConfirmedAt: Date | null; heldForReportAt: Date | null; version: number;
+}
+export interface DealPort {
+  get(id: Uuid, tx?: Tx): Promise<DealView | null>;
+  lock(id: Uuid, tx: Tx): Promise<DealView>;
+  isParty(dealId: Uuid, userId: Uuid): Promise<Role | null>;
+  acceptedBid(dealId: Uuid, tx?: Tx): Promise<{ annualRent: Kobo; moveInOn: string } | null>;
+  /** Writes deal fields that are not `status`. `status` changes only through transitionDeal(). */
+  patch(dealId: Uuid, fields: Partial<Pick<DealView, 'currentTermsVersion' | 'agreedTermsVersion' | 'payBy' | 'moveInOn' | 'renterConfirmedAt' | 'landlordConfirmedAt'>>, tx: Tx): Promise<void>;
+  openFromLead(i: { agent: Actor; renterId: Uuid; listingId: Uuid; message: string }, tx: Tx): Promise<Uuid>;
+  systemMessage(dealId: Uuid, kind: 'system' | 'bid' | 'inspection' | 'payment' | 'case', payload: unknown, tx: Tx): Promise<void>;
+  openDealIds(userId: Uuid): Promise<Uuid[]>;
+}
+
+// ── 04 terms and fees ────────────────────────────────────────
+export type LineCode = 'annual_rent' | 'agent_commission' | 'renter_service_fee' | 'caution_deposit' | 'landlord_fee';
+export type Party = 'renter' | 'landlord' | 'agent' | 'kribb';
+export interface TermsLine { code: LineCode; label: string; amount: Kobo; basis: { kind: 'fixed' } | { kind: 'bps'; bps: Bps; of: 'annual_rent' }; payer: Party; recipient: Party; refundable: boolean }
+export interface TermsView { dealId: Uuid; version: number; status: string; lines: TermsLine[]; renterTotal: Kobo; landlordNet: Kobo; agentNet: Kobo; kribbTotal: Kobo; configSnapshot: unknown; agreementDocKey: string | null }
+export interface TermsPort {
+  get(dealId: Uuid, version: number, tx?: Tx): Promise<TermsView | null>;
+  agreed(dealId: Uuid, tx?: Tx): Promise<TermsView | null>;        // the only version payments and releases may read
+  buildForDeal(dealId: Uuid, by: 'system' | 'landlord' | 'renter', tx: Tx): Promise<TermsView>;
+}
+
+// ── 05 payments and settlement ───────────────────────────────
+export interface PaymentsPort {
+  startCollection(i: { purpose: 'deal' | 'pass' | 'boost_pack' | 'seat'; sourceId: Uuid; payerId: Uuid; amount: Kobo; method: 'bank_transfer' | 'card'; expiresAt: Date; idempotencyKey: string }): Promise<{ paymentId: Uuid; status: string; virtualAccount?: unknown; checkoutUrl?: string }>;
+  heldForDeal(dealId: Uuid, tx?: Tx): Promise<Kobo>;               // balance of held:deal:<id>
+  replayEvent(partnerEventId: Uuid, by: Actor, reason: string): Promise<void>;
+  dailyTotals(from: string, to: string): Promise<{ day: string; held: Kobo; released: Kobo; refunded: Kobo }[]>;
+}
+export interface SettlementPort {
+  /** Checks R3 under the deal lock and releases once. Safe to call any number of times. */
+  evaluateRelease(dealId: Uuid, trigger: { kind: 'confirmation' } | { kind: 'case_closed'; caseId: Uuid } | { kind: 'case_decision'; caseId: Uuid; decisionId: Uuid }, tx: Tx): Promise<'released' | 'already_released' | 'not_ready'>;
+  requestRefund(i: { dealId: Uuid; amount: Kobo; source: { kind: 'case'; caseId: Uuid; decisionId: Uuid } | { kind: 'cancellation'; cancellationId: Uuid }; actor: Actor; reason: string }, tx: Tx): Promise<Uuid>;
+}
+export interface PayoutAccountPort {
+  hasActive(userId: Uuid, tx?: Tx): Promise<boolean>;
+  freezeChanges(userId: Uuid, until: Date, reason: string, tx?: Tx): Promise<void>;
+}
+
+// ── 06 cases ─────────────────────────────────────────────────
+export type CaseKind = 'listing_mismatch' | 'landlord_backed_out' | 'move_in_unconfirmed' | 'cancellation' | 'payment' | 'security' | 'other';
+export interface CasePort {
+  blocksRelease(dealId: Uuid, tx: Tx): Promise<boolean>;           // G-02
+  open(i: { kind: CaseKind; dealId?: Uuid; subjectUserId?: Uuid; raisedBy: Actor; note?: string }, tx: Tx): Promise<Uuid>;
+  autoCloseMoveInCase(dealId: Uuid, tx: Tx): Promise<boolean>;     // G-03
+}
+
+// ── 07 plans ─────────────────────────────────────────────────
+export type Feature = 'early_access' | 'compare_agents' | 'agent_reports' | 'leads_matching' | 'lead_scores' | 'contacts' | 'demand_reports' | 'boosts' | 'auto_refresh' | 'team_sharing' | 'fast_listing_review' | 'fast_disputes';
+export interface EntitlementPort {
+  planFor(userId: Uuid, family: 'renter' | 'landlord' | 'agent', at: Date, tx?: Tx): Promise<{ plan: string; endsAt: Date | null; limits: { live_listings: number | null; boosts_per_30d: number; refresh_slots: number; seats: number } }>;
+  directFeeBps(landlordId: Uuid, at: Date, tx?: Tx): Promise<Bps>;
+  can(userId: Uuid, feature: Feature, at: Date): Promise<{ allowed: true } | { allowed: false; cheapestPlan: string }>;
+}
+
+// ── 09 reviews ───────────────────────────────────────────────
+export interface ReviewPort { summary(subjectId: Uuid): Promise<{ average: number | null; count: number; breakdown: Record<1 | 2 | 3 | 4 | 5, number> }> }
+
+// ── 10 communications ────────────────────────────────────────
+export interface CommsPort { sendTransactionalEmail(i: { userId: Uuid; template: string; data: Record<string, unknown>; idempotencyKey: string }): Promise<void> }
+
+// ── 11 privacy ───────────────────────────────────────────────
+/** Every module that stores personal data implements one of these. */
+export interface PrivacyContributor { name: string; exportFor(userId: Uuid): Promise<{ file: string; rows: unknown[] }[]>; eraseFor(userId: Uuid, tx: Tx): Promise<void>; purgeExpired(now: Date): Promise<number> }
+
+// ── open product questions: the only places these are decided ─
+export interface OpenPolicy { questionRef: 'Q1a' | 'Q14' | 'Q22'; confirmed: boolean }
+export interface CustodyPolicy extends OpenPolicy {
+  liveCollectionAllowed(): Promise<{ allowed: true } | { allowed: false; reason: string }>;
+  fundsLocationLabel(ctx: { viewer: Party; state: 'held' | 'released' | 'refunding' }): { key: string; text: string };
+}
+export interface PostPayoutRecoveryPolicy extends OpenPolicy {
+  plan(i: { dealId: Uuid; refund: Kobo; paidOut: { payoutId: Uuid; party: Exclude<Party, 'renter'>; recipientId: Uuid | null; amount: Kobo }[] }): Promise<{
+    refundRenterNow: boolean; recoveries: { payoutId: Uuid; amount: Kobo; method: 'offset_future_payouts' | 'partner_request' | 'manual' }[]; sanctionsAfterDays: number | null; sanctions: ('pause_new_mandates' | 'pause_new_listings')[];
+  }>;
+}
+export interface FeeVatPolicy extends OpenPolicy {
+  /** Must never change `gross`: the frozen line is what was agreed. */
+  breakdown(gross: Kobo, line: 'renter_service_fee' | 'landlord_fee', at: Date): { gross: Kobo; net: Kobo; vat: Kobo; vatBps: Bps; treatment: 'inclusive' | 'none'; showOnReceipt: boolean };
+  /** Called only while a new terms version is being built. Returns [] unless VAT turns out to be charged on top. */
+  extraLines(feeLines: TermsLine[], at: Date): TermsLine[];
+}
+
+export const DEAL_STATUSES = ['INQUIRY','NEGOTIATING','TERMS_PENDING_LANDLORD','AWAITING_PAYMENT','PAYMENT_PROCESSING','PAYMENT_EXPIRED','FUNDED','CANCELLATION_REQUESTED','DISPUTED','AWAITING_MOVE_IN_CONFIRMATION','RELEASE_APPROVED','SETTLEMENT_PROCESSING','PAYOUT_FAILED','SETTLEMENT_EXCEPTION','SETTLED','REFUND_PENDING','REFUNDED','PARTIALLY_REFUNDED','CLOSED_PASSED','CLOSED_BEFORE_PAYMENT'] as const;
+export type DealStatus = (typeof DEAL_STATUSES)[number];
+
+// ── Additions by prompt 00 to the given contracts (additive; see docs/handoff.md) ──
+// Declaration merging keeps the block above exactly as specified.
+
+export interface InspectionPort {
+  /** T3 needs "completed"; hasConfirmedOnDeal() can't tell completed from confirmed (G-43). */
+  hasCompletedOnDeal(dealId: Uuid, tx?: Tx): Promise<boolean>;
+}
+export interface BidView { id: Uuid; dealId: Uuid; side: 'renter' | 'landlord_side'; status: string; annualRent: Kobo; moveInOn: string; expiresAt: Date }
+export interface DealPort {
+  /** T5 checks the bid before it is marked accepted (G-43). */
+  getBid(bidId: Uuid, tx?: Tx): Promise<BidView | null>;
+}
+export interface CaseDecisionView {
+  id: Uuid; caseId: Uuid; dealId: Uuid | null; outcome: 'release' | 'refund'; refundAmount: Kobo | null;
+  approvalStatus: 'not_required' | 'pending' | 'approved' | 'rejected'; decidedBy: Uuid; approvedBy: Uuid | null;
+}
+export interface CasePort {
+  /** T20 to T22, T32 and T33 read the written decision instead of trusting the caller (G-43). */
+  getDecision(decisionId: Uuid, tx?: Tx): Promise<CaseDecisionView | null>;
+}
+export interface ApprovalView { id: Uuid; kind: string; payload: unknown; status: string; makerId: Uuid; checkerId: Uuid | null }
+/** Maker-checker requests. Bound by 12. */
+export interface ApprovalPort { get(id: Uuid, tx?: Tx): Promise<ApprovalView | null> }
+
+/** Prompt 01 binds the real one. Until then every call is unauthenticated. */
+export interface Session { actor: Extract<Actor, { type: 'user' | 'staff' }>; accountStatus: string }
+export interface SessionPort {
+  verify(bearerToken: string): Promise<Session | null>;
+  /** Asked again before each realtime event, so a revoked or suspended session stops at once. */
+  isLive(sessionId: Uuid): Promise<boolean>;
+  verifyStepUp(token: string, actor: Actor): Promise<boolean>;
+}
+
+export interface Ports {
+  sessions: SessionPort; identity: IdentityPort; verification: VerificationPort; listings: ListingPort; sponsored: SponsoredPort;
+  mandates: MandatePort; inspections: InspectionPort; deals: DealPort; terms: TermsPort; payments: PaymentsPort;
+  settlement: SettlementPort; payoutAccounts: PayoutAccountPort; cases: CasePort; approvals: ApprovalPort;
+  entitlements: EntitlementPort; reviews: ReviewPort; comms: CommsPort;
+}
+export interface OpenPolicies { custody: CustodyPolicy; postPayoutRecovery: PostPayoutRecoveryPolicy; feeVat: FeeVatPolicy }

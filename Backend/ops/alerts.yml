@@ -1,0 +1,46 @@
+# Prometheus rules for the metrics in src/platform/telemetry. The deployment prompt loads them.
+groups:
+  - name: kribb-money
+    rules:
+      - alert: FinanceAlert
+        expr: sum by (reason) (increase(kribb_finance_alerts_total[10m])) > 0
+        labels: { severity: page }
+        annotations: { summary: "A money problem needs a person: {{ $labels.reason }}" }
+      - alert: MoneyDeadLetter
+        expr: increase(kribb_dead_letters_total{queue=~"money|webhooks"}[10m]) > 0
+        labels: { severity: page }
+        annotations: { summary: "A {{ $labels.queue }} job ran out of tries" }
+      - alert: SettlementException
+        expr: sum(increase(kribb_deal_transitions_total{to="SETTLEMENT_EXCEPTION"}[10m])) > 0
+        labels: { severity: page }
+        annotations: { summary: "A deal's money doesn't match the ledger" }
+      - alert: PaymentPartnerFailing
+        expr: sum(rate(kribb_provider_calls_total{provider="payment",result!="ok"}[5m])) / sum(rate(kribb_provider_calls_total{provider="payment"}[5m])) > 0.2
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "More than 20% of payment partner calls fail" }
+  - name: kribb-service
+    rules:
+      - alert: ApiErrors
+        expr: sum(rate(kribb_http_request_seconds_count{status=~"5.."}[5m])) / sum(rate(kribb_http_request_seconds_count[5m])) > 0.01
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "More than 1% of API calls fail (target 99.9% available)" }
+      - alert: SlowReads
+        expr: histogram_quantile(0.95, sum by (le) (rate(kribb_http_request_seconds_bucket{method="GET",route!~".*stream"}[10m]))) > 0.3
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { summary: "p95 reads are over 300 ms" }
+      - alert: OutboxLag
+        expr: kribb_outbox_lag_seconds > 60
+        for: 2m
+        labels: { severity: page }
+        annotations: { summary: "Events are not being published" }
+      - alert: DeadLetter
+        expr: sum by (queue) (increase(kribb_dead_letters_total{queue!~"money|webhooks"}[1h])) > 0
+        labels: { severity: ticket }
+        annotations: { summary: "A {{ $labels.queue }} job ran out of tries" }
+      - alert: DeniedActionsSpike
+        expr: sum by (action) (increase(kribb_denied_actions_total[10m])) > 50
+        labels: { severity: ticket }
+        annotations: { summary: "Many denied attempts at {{ $labels.action }}" }

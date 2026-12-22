@@ -1,0 +1,63 @@
+import { z } from 'zod';
+import { bps, kobo } from '../money/index.js';
+
+const rate = z.int().min(0).max(10_000).transform((n) => bps(n));
+const count = z.int().nonnegative();
+const amount = z.int().nonnegative().transform((n) => kobo(n));
+
+const plan = z.strictObject({
+  code: z.string(), family: z.enum(['renter', 'landlord', 'agent', 'seat', 'boost_pack']), enabled: z.boolean(),
+  /** null while the price is unknown. An enabled plan must have prices. */
+  prices: z.array(z.strictObject({ length_days: count, amount })).nullable(),
+  limits: z.strictObject({ live_listings: count.nullable(), boosts_per_30d: count, refresh_slots: count, seats: count }).nullable(),
+}).refine((p) => !p.enabled || p.prices !== null, 'an enabled plan needs prices');
+export type PlanConfig = z.infer<typeof plan>;
+
+/** Every config key, with the shape its value must have. Modules add theirs here. */
+export const CONFIG_KEYS = {
+  'fees.agent_commission_bps': rate,
+  'fees.agent_commission_payer': z.enum(['renter', 'landlord']),
+  'fees.commission_cap_bps': rate.nullable(),
+  'fees.renter_service_fee_bps': rate,
+  'fees.landlord_agent_deal_bps': rate,
+  'fees.direct_bps': z.strictObject({ free: rate, plus: rate, pro: rate }),
+  'deal.offer_floor_bps': rate,
+  'deal.pay_by_hours': count,
+  'deal.terms_change_restarts_pay_by': z.boolean(),
+  'deal.require_confirmed_inspection_before_payment': z.boolean(),
+  'release.case_decision_second_check_without_both_confirmations': z.boolean(),
+  'case.reply_working_days': count,
+  'case.decide_working_days': count,
+  'case.review_window_days': count,
+  'case.review_decide_working_days': count,
+  'case.decision_hold_days': count,
+  'money.maker_checker_threshold_kobo': amount,
+  'payout.security_wait_hours': count,
+  'listing.min_photos': count,
+  'listing.early_access_hours': count,
+  'listing.nudge_days': count,
+  'listing.stale_days': count,
+  'listing.pause_days': count,
+  'mandate.offer_hours': count,
+  'mandate.default_months': count,
+  'boost.credits': z.array(z.strictObject({ days: count, credits: count })),
+  'boost.max_sponsored_ratio': z.strictObject({ sponsored: count, of: count }),
+  'vat.rate_bps': rate,
+  'plans.catalogue': z.array(plan),
+  'policy.custody': z.strictObject({
+    confirmed: z.boolean(),
+    labels: z.strictObject({ held: z.string(), released: z.string(), refunding: z.string() }),
+  }),
+  'policy.post_payout_recovery': z.strictObject({
+    confirmed: z.boolean(), refund_renter_now: z.boolean(),
+    method: z.enum(['offset_future_payouts', 'partner_request', 'manual']), sanctions_after_days: count.nullable(),
+  }),
+  'policy.fee_vat': z.strictObject({ confirmed: z.boolean(), treatment: z.enum(['inclusive', 'none']), show_on_receipt: z.boolean() }),
+  'app.min_version': z.string().regex(/^\d+\.\d+\.\d+$/),
+  'app.legal_versions': z.strictObject({ terms: z.string(), privacy: z.string() }),
+  'app.flags': z.record(z.string(), z.boolean()),
+} as const;
+
+export type ConfigKey = keyof typeof CONFIG_KEYS;
+export type ConfigValue<K extends ConfigKey> = z.output<(typeof CONFIG_KEYS)[K]>;
+export type ConfigInput<K extends ConfigKey> = z.input<(typeof CONFIG_KEYS)[K]>;
