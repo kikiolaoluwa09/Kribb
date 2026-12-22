@@ -8,12 +8,14 @@ import type { Clock } from '../platform/time/index.js';
 import { FakeEmail } from './email/fake.js';
 import { guardAdapter, type Breaker } from './guard.js';
 import { FakeIdentity } from './identity/fake.js';
+import { createSmileId } from './identity/smile-id.js';
 import { FakeMaps } from './maps/fake.js';
 import { FakePaymentPartner } from './payment-partner/fake.js';
 import { FakePush } from './push/fake.js';
 import { createClamAv } from './scanner/clamav.js';
 import { FakeScanner } from './scanner/fake.js';
 import { FakeSms } from './sms/fake.js';
+import { createTermii } from './sms/termii.js';
 import { FakeVideo } from './video/fake.js';
 import { FakeVoice } from './voice/fake.js';
 
@@ -26,7 +28,7 @@ export type AdapterName = keyof Adapters;
 /** Methods that only read at the provider. Everything else is a write and is never resent after a timeout. */
 const READS: Partial<Record<AdapterName, readonly string[]>> = {
   payment: ['resolveAccountName', 'getCollection', 'findTransfer', 'getBalance', 'listTransactions'],
-  push: ['receipts'], maps: ['geocode', 'nearby'], scanner: ['scan'],
+  push: ['receipts'], maps: ['geocode', 'nearby'], scanner: ['scan'], identity: ['getResult'],
 };
 
 export interface AdapterRegistry {
@@ -40,6 +42,8 @@ export interface AdapterRegistry {
 export const createAdapters = (d: { env: Env; clock: Clock; storage: ObjectStorage; telemetry: Telemetry; real?: Partial<Adapters>; fakes?: Partial<Adapters> }): AdapterRegistry => {
   const real: Partial<Adapters> = {
     ...(d.env.CLAMAV_HOST ? { scanner: createClamAv({ host: d.env.CLAMAV_HOST, port: d.env.CLAMAV_PORT, storage: d.storage }) } : {}),
+    ...(d.env.SMS_API_KEY ? { sms: createTermii({ apiKey: d.env.SMS_API_KEY, baseUrl: d.env.SMS_BASE_URL!, senderId: d.env.SMS_SENDER_ID!, webhookSecret: d.env.SMS_WEBHOOK_SECRET!, clock: d.clock }) } : {}),
+    ...(d.env.IDENTITY_API_KEY ? { identity: createSmileId({ apiKey: d.env.IDENTITY_API_KEY, partnerId: d.env.IDENTITY_PARTNER_ID!, baseUrl: d.env.IDENTITY_BASE_URL!, callbackUrl: d.env.IDENTITY_CALLBACK_URL!, clock: d.clock }) } : {}),
     ...d.real,
   };
   const base: Adapters = {

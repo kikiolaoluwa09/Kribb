@@ -17,7 +17,7 @@ export interface UploadService {
   /** Pass `media_id` to get a fresh URL for an upload that expired or was rejected. */
   requestUrl(i: { owner: Uuid; purpose: string; content_type: string; size: number; media_id?: Uuid }): Promise<UploadUrl>;
   /** The app says the PUT finished. Starts the checks. */
-  complete(i: { owner: Uuid; media_id: Uuid }, tx: Tx): Promise<void>;
+  complete(i: { owner: Uuid; media_id: Uuid; purpose?: string }, tx: Tx): Promise<void>;
   /** The media job. Safe to run again. */
   process(mediaId: Uuid): Promise<void>;
   /** The storage key of a file that passed every check; NOT_FOUND until then. */
@@ -69,12 +69,12 @@ export const createUploads = (d: { db: Db; clock: Clock; storage: ObjectStorage;
     },
     async complete(i, tx) {
       const rows = await q(tx).update(t).set({ status: 'processing' })
-        .where(and(eq(t.id, i.media_id), eq(t.ownerId, i.owner), eq(t.status, 'requested'))).returning({ purpose: t.purpose });
+        .where(and(eq(t.id, i.media_id), eq(t.ownerId, i.owner), eq(t.status, 'requested'), i.purpose ? eq(t.purpose, i.purpose) : undefined)).returning({ purpose: t.purpose });
       if (rows[0]) {
         await d.emit(tx, { type: 'upload.received', aggregate: 'upload', aggregateId: i.media_id, payload: { media_id: i.media_id, purpose: rows[0].purpose } });
         return;
       }
-      const [row] = await q(tx).select({ id: t.id }).from(t).where(and(eq(t.id, i.media_id), eq(t.ownerId, i.owner)));
+      const [row] = await q(tx).select({ id: t.id }).from(t).where(and(eq(t.id, i.media_id), eq(t.ownerId, i.owner), i.purpose ? eq(t.purpose, i.purpose) : undefined));
       if (!row) throw fail('NOT_FOUND'); // otherwise it is a repeat call, already under way
     },
     async process(id) {

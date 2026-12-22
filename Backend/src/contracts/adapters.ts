@@ -21,7 +21,12 @@ export interface ParsedEvent { eventId: string; type: string; signedAt: Date; da
 export interface PartnerTransaction { ref: string; kind: 'collection' | 'transfer' | 'payout' | 'refund' | 'fee'; amount: number; at: Date }
 
 export interface SmsProvider { send(i: { to: string; body: string; idempotencyKey: string }): Promise<{ ref: string }>; sendVoiceOtp(i: { to: string; code: string; idempotencyKey: string }): Promise<{ ref: string }>; verifyWebhook(raw: Buffer, h: Headers): ParsedEvent }        // Termii
-export interface IdentityProvider { startSession(i: { userId: Uuid; idType: 'nin' | 'passport'; firstName: string; lastName: string }): Promise<{ ref: string; sessionToken: string }>; startSelfieMatch(i: { userId: Uuid; originalRef: string }): Promise<{ ref: string; sessionToken: string }>; verifyWebhook(raw: Buffer, h: Headers): ParsedEvent }  // Smile ID or Dojah
+export interface IdentityProvider { startSession(i: { userId: Uuid; idType: 'nin' | 'passport'; firstName: string; lastName: string }): Promise<{ ref: string; sessionToken: string }>; startSelfieMatch(i: { userId: Uuid; originalRef: string }): Promise<{ ref: string; sessionToken: string }>; verifyWebhook(raw: Buffer, h: Headers): ParsedEvent;
+  /** Added by 01. The decision is always read from here: a callback only says that there may be one. */
+  getResult(ref: string): Promise<IdentityResult> }  // Smile ID or Dojah
+export type IdentityFailure = 'blurry_photo' | 'name_mismatch' | 'selfie_mismatch' | 'not_accepted';
+/** `legalName` is compared with the profile and dropped. It is never stored. */
+export interface IdentityResult { status: 'pending' | 'approved' | 'failed'; reason: IdentityFailure | null; method: 'nin' | 'passport' | null; legalName: string | null; expiresOn: string | null }
 export interface VoiceProxy { connect(i: { from: string; to: string; idempotencyKey: string }): Promise<{ ref: string }>; verifyWebhook(raw: Buffer, h: Headers): ParsedEvent }  // Africa's Talking
 export interface PushProvider { send(m: { token: string; title: string; body: string; data: Record<string, string> }[]): Promise<{ token: string; ticket: string | null; error?: 'invalid_token' | 'other' }[]>; receipts(tickets: string[]): Promise<Record<string, 'ok' | 'invalid_token' | 'error'>> }  // Expo Push
 export interface EmailProvider { send(i: { to: string; template: string; data: Record<string, unknown>; attachments?: { name: string; key: string }[]; idempotencyKey: string }): Promise<{ ref: string }> }  // SES

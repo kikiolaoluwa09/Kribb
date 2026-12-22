@@ -12,6 +12,7 @@ export class World {
   inspection: 'none' | 'confirmed' | 'completed' = 'none';
   bids = new Map<Uuid, BidView>();
   payoutAccountActive = false;
+  freezes: { userId: Uuid; until: Date }[] = [];
   agreedTerms: { version: number; renterTotal: Kobo } | null = null;
   held: Kobo = ZERO;
   caseBlocks = false;
@@ -28,7 +29,7 @@ export class World {
       hasConfirmed: async () => this.inspection !== 'none', hasConfirmedOnDeal: async () => this.inspection !== 'none', hasCompletedOnDeal: async () => this.inspection === 'completed',
     },
     deals: partial<Ports['deals']>({ getBid: async (id) => this.bids.get(id) ?? null }),
-    payoutAccounts: partial<Ports['payoutAccounts']>({ hasActive: async () => this.payoutAccountActive }),
+    payoutAccounts: partial<Ports['payoutAccounts']>({ hasActive: async () => this.payoutAccountActive, freezeChanges: async (userId, until) => { this.freezes.push({ userId, until }); } }),
     terms: partial<Ports['terms']>({
       agreed: async (dealId) => this.agreedTerms && { dealId, ...this.agreedTerms, status: 'agreed', lines: [], landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null },
     }),
