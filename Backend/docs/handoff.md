@@ -2,6 +2,62 @@
 
 Newest first. Each prompt adds a section.
 
+## 05. Payments, held funds, move-in, release, refunds and payouts
+
+**Built.** Collecting, confirming and expiring payments; money that doesn't fit; the ledger; move-in confirmations, reminders and the day-4 case; release, transfers and payouts; cancellations, refunds and recovery after payout; payout accounts; receipts, statements, income and earnings; daily reconciliation, the two-person way to settle a difference, replay and the automatic pause. The code is in `src/modules/payments/`.
+
+**Ports bound.** `payments`, `settlement`, `payoutAccounts`, `approvals`. Landlords can now approve terms in the running app once they have an active payout account.
+
+**Contracts changed (all additive).** `DealPort.idsInStatus`; `CasePort.blockingKinds`; `PaymentsPort.replayEvents`; on the payment adapter `findCollection`, `findPayout`, `findRefund`, `getPayout`, `getRefund`, `takeBack`, `automaticPayoutsOff`, `Collection.reference` and one list of bank reasons; `KribbModule.startWorker`; the events below.
+
+**Events emitted.** `payment.confirmed`, `.failed`, `.delayed`; `move_in.due`, `.late`, `.escalated`, `.confirmed`; `release.approved`; `transfer.instructed`; `cancellation.requested`, `.answered`; `refund.requested`, `.succeeded`; `payout.sent`, `.paid`, `.failed`; `payout_account.added`, `.activated`; `security.case_needed` (`payout_account_stopped`); `system.window_opened`. Two are internal and have no audience: `partner.event_received` and `money.step_due`.
+
+**Jobs (Lagos time).** `payments.expire` every minute; `payout_accounts.activate` every 5; `payments.poll_stuck` and `settlement.resume` every 10; `cancellations.escalate` every 15; `deals.move_in_start` 00:05; `deals.move_in_reminders` 09:00; `reconcile.partner` 02:00. None can release or refund a deal; `test/payments/static.test.ts` checks that they can't even import the release.
+
+**Migration.** `0005_payments.sql` adds two tables, columns, checks and three triggers. The note in the file explains the forward fix.
+
+**Config keys added.** `payment.follow_up_minutes`, `cancellation.answer_working_days`, `refund.max_attempts`. **Environment keys.** `PAYMENT_API_KEY`, `PAYMENT_WEBHOOK_SECRET` and `KRIBB_REVENUE_ACCOUNT_ID`, needed unless the partner is the fake. `PAYMENT_BASE_URL` is for tests.
+
+**Metrics and alerts.** `kribb_payment_events_total`, `kribb_settlement_events_total`, `kribb_reconciliation_items_open`, `kribb_reconciliation_last_success_seconds`; every problem finance must see is a `reason` on `kribb_finance_alerts_total`. The rules are in `ops/alerts.yml`.
+
+**New gaps.** G-106 to G-114. **G-106 blocks sandbox and live. G-109 (Q14) blocks launch.** Q1a still keeps live collection shut.
+
+### If something stops halfway
+
+`settlement.resume` picks up everything below. Each step looks for its own key at the partner before it sends.
+
+| Step | Stopped | What happens next | Test in `test/payments/` |
+|---|---|---|---|
+| Start a payment | Before or after the partner answers, or before we save it | The next try finds the same account | `crash` 1, `collecting` "answer lost", "start that died" |
+| Confirm | After the webhook is kept, or while it is worked through | The kept event runs again; one journal per payment | `crash` 1, `reconciliation` "kept but never worked through" |
+| Confirm | The webhook never comes | `payments.poll_stuck` asks | `collecting` "lost webhook" |
+| Release | Before it commits | Nothing happened; confirm again | `crash` 2 |
+| Transfer | After the partner made it | Found by key | `crash` 2, `settlement` "answer lost" |
+| Kribb's own transfer | The float is short | It waits; nobody else does | `settlement` G-15 |
+| Payout | After the partner made it | Found by key | `crash` 2, `settlement` "answer lost" |
+| Payout | The bank refuses, or its answer is lost | New attempt or new account; `settlement.resume` asks | `settlement` E11, "lost payout webhook" |
+| Move to a new account | After either half | Both halves have a key | `crash` 3 |
+| Refund | After the partner made it | Found by key | `crash` 4, `cancelling` "answer lost" |
+| Recovery | The money isn't there yet | Stays owed and is asked for again | `cancelling` E12 |
+| Any of them | Partner down for a day | Nothing changes state; it goes on afterwards | `settlement` E22, `collecting` E22 |
+| Reconciliation | Before it finishes | Runs again; adds nothing twice | `reconciliation` "matched" |
+
+### What other prompts need to know
+
+- **06 cases:** bind `cases`. Until then `blocksRelease` answers true, so **nothing is released in the running app**, and `cases.open` fails: a declined or unanswered cancellation, the day-4 case and a card dispute raise an alert and are tried again. Call `settlement.evaluateRelease` with the decision, or `settlement.requestRefund` with the case. Before release, offer only a full refund (G-108).
+- **07 plans:** call `payments.startCollection` with your purchase's ID, and start the pass on `payment.confirmed`. Late money goes back by itself.
+- **08 CRM and 12 console:** never show these amounts as a balance or wallet (R2).
+- **10 notifications:** `payout_account.added` is already sent by SMS and email from here, because the app may be in the wrong hands. Send the push only. `payment.delayed` goes out once.
+- **11 privacy:** `payments`, `payouts`, `refunds`, receipts and the ledger stay. `payout_accounts.account_name` is a person's name.
+- **12 console:** the reconciliation endpoints exist. Still to build: top up the float (G-110), try a refund again (G-112), end a `payments_paused` window, and call `payments.replayEvents`.
+- **13 launch:** run `sandbox.nightly.test.ts` with `SANDBOX_PAYMENT_API_KEY`, `SANDBOX_BANK_CODE` and `SANDBOX_ACCOUNT_NUMBER`. Turn automatic payouts off at the partner: the worker checks when it starts and each night, and pauses payments if they are on. Put money in the fee float before the first deal; without it a renter's own refund can't be sent in full.
+
+### Not tested here
+
+- The real partner. Its API reference couldn't be opened, so the adapter is tested only against a local stand-in for the shapes we assumed (G-106).
+- Real cases, plans and email. Tests stand in for them.
+- The specification wasn't available, only the prompt. `FR-11.1` to `FR-11.6` and `FR-13.1` to `FR-13.6` are matched by topic. `R16` is claimed by no test, because its text is nowhere to be read. **Check them against the specification.**
+
 ## 04. Versioned terms and itemised fees
 
 **Built.** The fee engine, frozen terms versions, landlord approval with the 36-hour hold, renter agreement, changes, declines, renter proposals, the agreement PDF, and each role's view of the money. The code is in `src/modules/terms/`, and the views are in `src/policies/terms-view.ts`.

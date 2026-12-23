@@ -19,6 +19,24 @@ groups:
         for: 5m
         labels: { severity: page }
         annotations: { summary: "More than 20% of payment partner calls fail" }
+      - alert: ReconciliationLate
+        expr: time() - max(kribb_reconciliation_last_success_seconds > 0) > 93600
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "Yesterday's money hasn't been compared with the partner's list" }
+      - alert: ReconciliationItemsWaiting
+        expr: max(kribb_reconciliation_items_open) > 0
+        for: 24h
+        labels: { severity: ticket }
+        annotations: { summary: "Differences with the partner have waited a day for finance" }
+      - alert: PaymentsNeverConfirmed
+        expr: sum(increase(kribb_payment_events_total{event="started"}[2h])) > 10 and sum(increase(kribb_payment_events_total{event="confirmed"}[2h])) == 0
+        labels: { severity: page }
+        annotations: { summary: "Renters start paying but nothing is confirmed. Check the partner's webhooks." }
+      - alert: PayoutAccountsStopped
+        expr: sum(increase(kribb_settlement_events_total{event="account_stopped"}[1h])) > 5
+        labels: { severity: page }
+        annotations: { summary: "Several people say they didn't add a payout account: accounts may be taken over" }
   - name: kribb-accounts
     rules:
       - alert: RefreshTokenReuse
