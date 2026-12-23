@@ -433,6 +433,9 @@ export const mandateApplications = core.table("mandate_applications", {
   offerExpiresAt: timestamp("offer_expires_at", { withTimezone: true, mode: 'date' }),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("mandate_applications_by_agent").on(table.agentId),
+  index("mandate_applications_offered").on(table.offerExpiresAt).where(sql`status = 'offered'`),
+  check("mandate_applications_status_valid", sql`status IN ('applied', 'shortlisted', 'offered', 'accepted', 'declined', 'lapsed', 'withdrawn', 'not_chosen')`),
   foreignKey({ columns: [table.agentId], foreignColumns: [users.id], name: "mandate_applications_agent_id_fkey" }),
   foreignKey({ columns: [table.listingId], foreignColumns: [listings.id], name: "mandate_applications_listing_id_fkey" }),
   unique("mandate_applications_listing_id_agent_id_key").on(table.listingId, table.agentId),
@@ -452,7 +455,13 @@ export const mandates = core.table("mandates", {
   editScope: text("edit_scope").array().notNull(),
   endedAt: timestamp("ended_at", { withTimezone: true, mode: 'date' }),
   endReason: text("end_reason"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  expiryNoticeAt: timestamp("expiry_notice_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("mandates_by_agent").on(table.agentId),
+  index("mandates_by_landlord").on(table.landlordId),
+  index("mandates_ending").on(table.endsOn).where(sql`status = 'active'`),
+  check("mandates_dates_valid", sql`ends_on >= starts_on`),
   uniqueIndex("one_active_mandate").using("btree", table.listingId.asc().nullsLast()).where(sql`(status = 'active'::text)`),
   foreignKey({ columns: [table.agentId], foreignColumns: [users.id], name: "mandates_agent_id_fkey" }),
   foreignKey({ columns: [table.landlordId], foreignColumns: [users.id], name: "mandates_landlord_id_fkey" }),
@@ -492,6 +501,8 @@ export const deals = core.table("deals", {
   foreignKey({ columns: [table.mandateId], foreignColumns: [mandates.id], name: "deals_mandate_id_fkey" }),
   foreignKey({ columns: [table.renterId], foreignColumns: [users.id], name: "deals_renter_id_fkey" }),
   unique("deals_reference_key").on(table.reference),
+  index("deals_by_listing").on(table.listingId),
+  index("deals_by_mandate").on(table.mandateId),
   check("deals_status_valid", sql`status = ANY (ARRAY['INQUIRY'::text, 'NEGOTIATING'::text, 'TERMS_PENDING_LANDLORD'::text, 'AWAITING_PAYMENT'::text, 'PAYMENT_PROCESSING'::text, 'PAYMENT_EXPIRED'::text, 'FUNDED'::text, 'CANCELLATION_REQUESTED'::text, 'DISPUTED'::text, 'AWAITING_MOVE_IN_CONFIRMATION'::text, 'RELEASE_APPROVED'::text, 'SETTLEMENT_PROCESSING'::text, 'PAYOUT_FAILED'::text, 'SETTLEMENT_EXCEPTION'::text, 'SETTLED'::text, 'REFUND_PENDING'::text, 'REFUNDED'::text, 'PARTIALLY_REFUNDED'::text, 'CLOSED_PASSED'::text, 'CLOSED_BEFORE_PAYMENT'::text])`),
   check("deals_exception_from_status_valid", sql`exception_from_status = ANY (ARRAY['INQUIRY'::text, 'NEGOTIATING'::text, 'TERMS_PENDING_LANDLORD'::text, 'AWAITING_PAYMENT'::text, 'PAYMENT_PROCESSING'::text, 'PAYMENT_EXPIRED'::text, 'FUNDED'::text, 'CANCELLATION_REQUESTED'::text, 'DISPUTED'::text, 'AWAITING_MOVE_IN_CONFIRMATION'::text, 'RELEASE_APPROVED'::text, 'SETTLEMENT_PROCESSING'::text, 'PAYOUT_FAILED'::text, 'SETTLEMENT_EXCEPTION'::text, 'SETTLED'::text, 'REFUND_PENDING'::text, 'REFUNDED'::text, 'PARTIALLY_REFUNDED'::text, 'CLOSED_PASSED'::text, 'CLOSED_BEFORE_PAYMENT'::text])`),
 ]);
@@ -501,6 +512,8 @@ export const dealParticipants = core.table("deal_participants", {
   userId: uuid("user_id").notNull(),
   role: text(),
   accessEndedAt: timestamp("access_ended_at", { withTimezone: true, mode: 'date' }),
+  /** On the renter's row: they hold a pass, so their deal sorts first for the landlord and agent. */
+  priority: boolean().default(false).notNull(),
 }, (table) => [
   index("deals_by_user").using("btree", table.userId.asc().nullsLast()),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "deal_participants_deal_id_fkey" }),
@@ -513,7 +526,11 @@ export const dealMessages = core.table("deal_messages", {
   dealId: uuid("deal_id").notNull(),
   senderId: uuid("sender_id"),
   kind: text().notNull(),
+  /** What the parties see. When contact details were typed, this is the masked text. */
   body: text(),
+  masked: boolean().default(false).notNull(),
+  /** The text as typed, encrypted. For case staff only; no app route reads it. */
+  originalEnc: bytea("original_enc"),
   payload: jsonb(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
 }, (table) => [
@@ -535,7 +552,11 @@ export const bids = core.table("bids", {
   status: text().notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  remindedAt: timestamp("reminded_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("bids_due").on(table.expiresAt).where(sql`status = 'active'`),
+  check("bids_status_valid", sql`status IN ('active', 'superseded', 'withdrawn', 'accepted', 'expired', 'closed')`),
+  check("bids_annual_rent_positive", sql`annual_rent > 0`),
   uniqueIndex("one_active_bid").using("btree", table.dealId.asc().nullsLast()).where(sql`(status = 'active'::text)`),
   foreignKey({ columns: [table.authorId], foreignColumns: [users.id], name: "bids_author_id_fkey" }),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "bids_deal_id_fkey" }),
@@ -577,7 +598,20 @@ export const inspections = core.table("inspections", {
   declineReason: text("decline_reason"),
   noShowBy: text("no_show_by"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  suggestionCount: smallint("suggestion_count").default(0).notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: 'date' }),
+  completedAt: timestamp("completed_at", { withTimezone: true, mode: 'date' }),
+  dayReminderAt: timestamp("day_reminder_at", { withTimezone: true, mode: 'date' }),
+  soonReminderAt: timestamp("soon_reminder_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("inspections_by_deal").on(table.dealId),
+  index("inspections_by_approver").on(table.approverId, table.startsAt),
+  index("inspections_unanswered").on(table.replyBy).where(sql`status IN ('requested', 'suggested')`),
+  index("inspections_upcoming").on(table.startsAt).where(sql`status = 'confirmed'`),
+  uniqueIndex("one_open_inspection").on(table.dealId).where(sql`status IN ('requested', 'suggested', 'confirmed')`),
+  check("inspections_status_valid", sql`status IN ('requested', 'suggested', 'confirmed', 'declined', 'cancelled', 'lapsed', 'completed', 'no_show')`),
+  check("inspections_no_show_by_valid", sql`no_show_by IN ('renter', 'host')`),
+  check("inspections_times_valid", sql`ends_at > starts_at`),
   foreignKey({ columns: [table.approverId], foreignColumns: [users.id], name: "inspections_approver_id_fkey" }),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "inspections_deal_id_fkey" }),
 ]);

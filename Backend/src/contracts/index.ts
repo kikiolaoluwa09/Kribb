@@ -210,6 +210,42 @@ export interface ListingPort {
   mandateChanged(id: Uuid, tx: Tx): Promise<void>;
 }
 
+// ── Additions by prompt 03 (additive; see docs/handoff.md) ──
+export interface InspectionHours { gapMinutes: number; hours: { weekday: number; opens: string; closes: string }[] }   // Lagos time, 0 is Sunday
+export interface IdentityPort {
+  /** When a landlord or agent shows homes, and the gap they keep between visits. */
+  inspectionHours(userId: Uuid, tx?: Tx): Promise<InspectionHours>;
+  /** The areas an agent works in. */
+  agentAreas(userId: Uuid): Promise<Uuid[]>;
+}
+export interface ListingForDeal { /** Why it is paused, or `report` on a home reported while held (G-71). */ pauseReason?: string | null }
+/** Safe to show to any signed-in person: no address, no exact pin, no private minimum. */
+export interface ListingSummary {
+  id: Uuid; ownerId: Uuid; status: string; title: string; areaId: Uuid | null; areaName: string; bedrooms: number | null; bathrooms: number | null; annualRent: Kobo | null; createdAt: Date;
+}
+export interface ListingPort {
+  /** Deleted listings too, so old deals keep their title. Order is not kept. */
+  summaries(ids: Uuid[]): Promise<ListingSummary[]>;
+  /** Homes that want an agent and have none. Those in `areaIds` come first, then the newest. */
+  seekingAgent(i: { areaIds: Uuid[]; exceptOwner: Uuid; limit: number; after: { inArea: boolean; createdAt: Date; id: Uuid } | null }): Promise<(ListingSummary & { inArea: boolean })[]>;
+  /** The public pin, a few hundred metres off. */
+  approximateLocation(id: Uuid): Promise<{ lat: number; lng: number } | null>;
+  /** Takes the locks that going live needs, in the right order. Call before a mandate starts. */
+  lockForMandate(id: Uuid, agentId: Uuid | null, tx: Tx): Promise<ListingForDeal>;
+  /** After lockForMandate(). */
+  setShowingMode(id: Uuid, mode: 'agent' | 'direct', by: Actor, tx: Tx): Promise<void>;
+}
+export interface DealMessageForCase { id: Uuid; senderId: Uuid | null; kind: string; text: string | null; masked: boolean; payload: unknown; createdAt: Date }
+export interface DealPort {
+  /** For case staff only: contact details as they were typed. The caller authorises and audits first. */
+  messagesForCase(dealId: Uuid): Promise<DealMessageForCase[]>;
+}
+export interface InspectionForViewer { id: Uuid; dealId: Uuid; status: string; startsAt: Date; endsAt: Date; title: string; areaName: string; addressLine: string | null }
+export interface InspectionPort {
+  /** For a reminder or a calendar file. Ask when sending: `addressLine` is null unless this person may see it at that moment. Null if they have no part in it. */
+  forViewer(inspectionId: Uuid, userId: Uuid): Promise<InspectionForViewer | null>;
+}
+
 /** Prompt 01 binds the real one. Until then every call is unauthenticated. */
 export interface Session { actor: Extract<Actor, { type: 'user' | 'staff' }>; accountStatus: string }
 export interface SessionPort {

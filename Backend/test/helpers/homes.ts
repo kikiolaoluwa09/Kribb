@@ -51,12 +51,13 @@ export class Shop {
 }
 type ListingSet = Partial<typeof schema.listings.$inferInsert>;
 
-export const useHomes = (o: HarnessOptions = {}) => {
+/** `more`: modules under test on top of auth and listings. */
+export const useHomes = ({ more = [], ...o }: HarnessOptions & { more?: KribbModule[] } = {}) => {
   const shop = new Shop();
   let video: FakeVideo | undefined;
   const maps = new ShakyMaps();
   const h: Harness = useHarness({
-    http: true, workers: true, modules: [authWithTestSessions(), listingsModule, shop.module], ...o,
+    http: true, workers: true, modules: [authWithTestSessions(), listingsModule, ...more, shop.module], ...o,
     fakes: { maps, get video() { return (video ??= new FakeVideo({ now: () => h.clock.now() })); }, ...o.fakes },
   });
   const p = people(h);

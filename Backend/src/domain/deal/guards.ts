@@ -1,4 +1,4 @@
-import type { Actor, CaseDecisionView, Kobo, Ports, Tx, Uuid } from '../../contracts/index.js';
+import type { Actor, CaseDecisionView, Kobo, ListingForDeal, Ports, Tx, Uuid } from '../../contracts/index.js';
 import type { Config } from '../../platform/config/index.js';
 import { fail, invalidField } from '../../platform/errors/index.js';
 import { applyBps, toWire } from '../../platform/money/index.js';
@@ -11,6 +11,8 @@ import type { GuardName } from './transitions.js';
 export interface TransitionContext {
   /** T1 */
   listingId?: Uuid;
+  /** T1 from a lead: the renter being written to. */
+  renterId?: Uuid;
   /** T2 */
   offerRent?: Kobo;
   /** T5 */
@@ -51,20 +53,23 @@ const decisionFor = async (g: GuardInput): Promise<CaseDecisionView> => {
 };
 export const isMoveInDateReached = (moveInOn: string | null, now: Date): boolean => moveInOn !== null && lagosDate(now) >= moveInOn;
 
+/** E16, R23: the floor is on the listed rent and is the same for both sides. The private minimum plays no part (E17). */
+export const assertRentAllowed = async (g: Pick<GuardInput, 'config' | 'now'>, listing: Pick<ListingForDeal, 'annualRent' | 'openToOffers'>, rent: Kobo): Promise<void> => {
+  if (!listing.openToOffers) { // G-12
+    if (rent !== listing.annualRent) throw invalidField('annual_rent', 'must_equal_listed_rent');
+    return;
+  }
+  const floor = applyBps(listing.annualRent, await g.config.getConfig('deal.offer_floor_bps', g.now));
+  if (rent < floor) throw fail('OFFER_BELOW_FLOOR', { min_amount: toWire(floor) });
+};
+
 export const GUARDS: Record<GuardName, Guard> = {
   async listing_visible(g) {
     if (!(await g.ports.listings.isVisibleTo(g.actor, g.deal.listingId, g.now))) throw fail('NOT_FOUND');
   },
   async offer_allowed(g) {
-    const listing = await listingFor(g);
-    const rent = g.context.offerRent;
-    if (rent === undefined) throw invalidField('annual_rent', 'required');
-    if (!listing.openToOffers) { // G-12
-      if (rent !== listing.annualRent) throw invalidField('annual_rent', 'must_equal_listed_rent');
-      return;
-    }
-    const floor = applyBps(listing.annualRent, await g.config.getConfig('deal.offer_floor_bps', g.now));
-    if (rent < floor) throw fail('OFFER_BELOW_FLOOR', { min_amount: toWire(floor) });
+    if (g.context.offerRent === undefined) throw invalidField('annual_rent', 'required');
+    await assertRentAllowed(g, await listingFor(g), g.context.offerRent);
   },
   async inspection_completed(g) {
     if (!(await g.ports.inspections.hasCompletedOnDeal(g.deal.id, g.tx))) throw invalidField('inspection', 'not_completed');
