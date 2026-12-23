@@ -33,6 +33,12 @@ export const CONFIG_KEYS = {
   'case.decision_hold_days': count,
   'money.maker_checker_threshold_kobo': amount,
   'payout.security_wait_hours': count,
+  /** Minutes in processing before we ask the partner, tell the renter and tell finance. */
+  'payment.follow_up_minutes': z.strictObject({ ask_partner: count, tell_renter: count, tell_finance: count }),
+  /** How long a landlord has to answer a renter who wants to cancel. */
+  'cancellation.answer_working_days': count,
+  /** After this many failed tries a refund waits for finance. */
+  'refund.max_attempts': z.int().min(1).max(10),
   'listing.min_photos': count,
   'listing.max_photos': count,
   /** Metres to look around for homes like this one, and how far apart the rents may be. */

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lte, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Actor, BidView, DealMessageForCase, DealStatus, Tx, Uuid } from '../../contracts/index.js';
 import type { AppContext } from '../../context.js';
@@ -163,11 +163,13 @@ export const createDeals = (ctx: AppContext, room: Room, mandates: Mandates, vis
     const rows = await ctx.db.primary.select({ deal: d }).from(d).innerJoin(p, and(eq(p.dealId, d.id), eq(p.userId, userId), isNull(p.accessEndedAt))).where(notInArray(d.status, ENDED)).orderBy(d.id);
     return (await Promise.all(rows.map(async ({ deal }) => ((await room.audience(deal)).includes(userId) ? [deal.id] : [])))).flat();
   };
+  const idsInStatus = async (statuses: DealStatus[], due: { payByBefore?: Date; moveInBy?: string } = {}): Promise<Uuid[]> =>
+    (await ctx.db.primary.select({ id: d.id }).from(d).where(and(inArray(d.status, statuses), due.payByBefore ? lte(d.payBy, due.payByBefore) : undefined, due.moveInBy ? lte(d.moveInOn, due.moveInBy) : undefined)).orderBy(d.id)).map((x) => x.id);
   const bidView = (x: typeof b.$inferSelect): BidView => ({ id: x.id, dealId: x.dealId, side: x.side as BidView['side'], status: x.status, annualRent: x.annualRent, moveInOn: x.moveInOn, expiresAt: x.expiresAt });
   const getBid = async (id: Uuid, tx?: Tx): Promise<BidView | null> => { const [x] = await ctx.db.on(tx).select().from(b).where(eq(b.id, id)); return x ? bidView(x) : null; };
   /** The latest, because a landlord who turns the final terms down sends the deal back to bidding. */
   const acceptedBid = async (dealId: Uuid, tx?: Tx) => { const [x] = await ctx.db.on(tx).select().from(b).where(and(eq(b.dealId, dealId), eq(b.status, 'accepted'))).orderBy(desc(b.number)).limit(1); return x ? { annualRent: x.annualRent, moveInOn: x.moveInOn } : null; };
 
-  return { open, openFromLead, openOnListing, write, send, messages, messagesForCase, systemMessage, proceed, pass, followListing, followPass, list, isParty, openDealIds, getBid, acceptedBid };
+  return { open, openFromLead, openOnListing, write, send, messages, messagesForCase, systemMessage, proceed, pass, followListing, followPass, list, isParty, openDealIds, idsInStatus, getBid, acceptedBid };
 };
 export type Deals = ReturnType<typeof createDeals>;

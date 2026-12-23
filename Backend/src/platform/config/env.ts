@@ -47,6 +47,12 @@ const schema = z.object({
   STORAGE_PRIVATE_BUCKET: optional,
   STORAGE_ENDPOINT: optional,
   PAYMENT_PARTNER_MODE: z.enum(['fake', 'sandbox', 'live']).default('fake'),
+  PAYMENT_API_KEY: optional,
+  PAYMENT_WEBHOOK_SECRET: optional,
+  /** Only for tests. The adapter knows the partner's own hosts. */
+  PAYMENT_BASE_URL: z.url().optional(),
+  /** Kribb's own account at the partner, so its fees sit apart from customers' money there too (R2). */
+  KRIBB_REVENUE_ACCOUNT_ID: optional,
   CLAMAV_HOST: optional,
   CLAMAV_PORT: z.coerce.number().int().default(3310),
   SENTRY_DSN: optional,
@@ -56,6 +62,8 @@ const schema = z.object({
   together('SMS_API_KEY', 'SMS_BASE_URL', 'SMS_SENDER_ID', 'SMS_WEBHOOK_SECRET');
   together('IDENTITY_PARTNER_ID', 'IDENTITY_API_KEY', 'IDENTITY_BASE_URL', 'IDENTITY_CALLBACK_URL');
   together('VIDEO_TOKEN_ID', 'VIDEO_TOKEN_SECRET', 'VIDEO_WEBHOOK_SECRET');
+  if (e.PAYMENT_PARTNER_MODE !== 'fake') for (const k of ['PAYMENT_API_KEY', 'PAYMENT_WEBHOOK_SECRET', 'KRIBB_REVENUE_ACCOUNT_ID'] as const) if (!e[k]) need(k, 'needed for a real payment partner');
+  if (e.PAYMENT_BASE_URL && e.APP_ENV !== 'test') need('PAYMENT_BASE_URL', 'only for tests');
   if ((e.APP_ENV === 'production' || e.APP_ENV === 'staging') && !e.AUTH_SIGNING_KEY) need('AUTH_SIGNING_KEY', 'required outside development');
   if (e.APP_ENV === 'production') {
     if (e.LOCAL_MASTER_KEY) need('LOCAL_MASTER_KEY', 'not allowed in production; use KMS');

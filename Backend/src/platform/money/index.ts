@@ -80,6 +80,8 @@ export const displayNaira = (amount: Kobo): string => {
   const rest = abs % 100;
   return `${amount < 0 ? '−' : ''}₦${whole}${rest ? `.${String(rest).padStart(2, '0')}` : ''}`;
 };
+/** 750 → "7.5%" */
+export const displayBps = (rate: Bps): string => `${rate / 100}%`;
 export const toWire = (amount: Kobo): WireMoney => ({ amount: kobo(amount), currency: 'NGN', display: displayNaira(amount) });
 
 /** Money a client may send, such as a rent or an offer: whole naira, positive, up to ₦500,000,000. */

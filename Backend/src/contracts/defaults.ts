@@ -64,7 +64,7 @@ export const createDefaultPorts = (d: { db: Db; crypto: Crypto; config: Config; 
     sponsored: { activeBoosts: async () => new Set(), boostedIds: async () => [] },
     mandates: { active: async () => null, forDeal: async () => null, activeListingIds: async () => [] },
     inspections: { hasConfirmed: async () => false, hasConfirmedOnDeal: async () => false, hasCompletedOnDeal: async () => false, forViewer: async () => null },
-    deals: notBound<DealPort>('deals', { get: async () => null, isParty: async () => null, acceptedBid: async () => null, getBid: async () => null, openDealIds: async () => [], openOnListing: async () => [] }),
+    deals: notBound<DealPort>('deals', { get: async () => null, isParty: async () => null, acceptedBid: async () => null, getBid: async () => null, openDealIds: async () => [], openOnListing: async () => [], idsInStatus: async () => [] }),
     terms: notBound<TermsPort>('terms'),
     payments: notBound<PaymentsPort>('payments'),
     settlement: notBound<SettlementPort>('settlement'),
@@ -74,8 +74,14 @@ export const createDefaultPorts = (d: { db: Db; crypto: Crypto; config: Config; 
       ...(d.production ? {} : { freezeChanges: async () => d.logger.info('payout changes not frozen: payoutAccounts is not bound') }),
     }),
     // true: nothing can be released until the case module can say there is no open case.
-    cases: notBound<CasePort>('cases', { blocksRelease: async () => true, getDecision: async () => null }),
-    approvals: { get: async () => null },
+    cases: notBound<CasePort>('cases', { blocksRelease: async () => true, blockingKinds: async () => [], getDecision: async () => null }),
+    // The rows are the record of who approved what, whichever module wrote them. 12 binds the port with the console.
+    approvals: {
+      get: async (id, tx) => {
+        const [a] = await d.db.on(tx).select().from(schema.approvalRequests).where(eq(schema.approvalRequests.id, id));
+        return a ? { id: a.id, kind: a.kind, payload: a.payload, status: a.status, makerId: a.makerId, checkerId: a.checkerId } : null;
+      },
+    },
     entitlements: {
       // G-40: the free plan's limits are not in prompt 00, so these are the tightest that still let a person list.
       planFor: async () => ({ plan: 'free', endsAt: null, limits: { live_listings: 1, boosts_per_30d: 0, refresh_slots: 0, seats: 0 } }),

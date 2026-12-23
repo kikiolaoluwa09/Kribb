@@ -54,4 +54,5 @@ export const dealPort = ({ room, deals }: Services): DealPort => ({
   openDealIds: deals.openDealIds,
   openOnListing: deals.openOnListing,
   messagesForCase: deals.messagesForCase,
+  idsInStatus: deals.idsInStatus,
 });

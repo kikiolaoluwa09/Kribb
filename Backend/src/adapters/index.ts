@@ -11,6 +11,7 @@ import { FakeIdentity } from './identity/fake.js';
 import { createSmileId } from './identity/smile-id.js';
 import { FakeMaps } from './maps/fake.js';
 import { createGoogleMaps } from './maps/google.js';
+import { createBachs } from './payment-partner/bachs.js';
 import { FakePaymentPartner } from './payment-partner/fake.js';
 import { FakePush } from './push/fake.js';
 import { createClamAv } from './scanner/clamav.js';
@@ -29,7 +30,7 @@ export type AdapterName = keyof Adapters;
 
 /** Methods that only read at the provider. Everything else is a write and is never resent after a timeout. */
 const READS: Partial<Record<AdapterName, readonly string[]>> = {
-  payment: ['resolveAccountName', 'getCollection', 'findTransfer', 'getBalance', 'listTransactions'],
+  payment: ['resolveAccountName', 'getCollection', 'findCollection', 'findTransfer', 'findPayout', 'findRefund', 'getPayout', 'getRefund', 'getBalance', 'listTransactions', 'automaticPayoutsOff'],
   push: ['receipts'], maps: ['geocode', 'nearby'], scanner: ['scan'], identity: ['getResult'],
   video: ['remove'], // deleting twice is harmless
 };
@@ -49,6 +50,7 @@ export const createAdapters = (d: { env: Env; clock: Clock; storage: ObjectStora
     ...(d.env.IDENTITY_API_KEY ? { identity: createSmileId({ apiKey: d.env.IDENTITY_API_KEY, partnerId: d.env.IDENTITY_PARTNER_ID!, baseUrl: d.env.IDENTITY_BASE_URL!, callbackUrl: d.env.IDENTITY_CALLBACK_URL!, clock: d.clock }) } : {}),
     ...(d.env.MAPS_API_KEY ? { maps: createGoogleMaps({ apiKey: d.env.MAPS_API_KEY, geocodeUrl: d.env.MAPS_GEOCODE_URL, placesUrl: d.env.MAPS_PLACES_URL }) } : {}),
     ...(d.env.VIDEO_TOKEN_ID ? { video: createMux({ tokenId: d.env.VIDEO_TOKEN_ID, tokenSecret: d.env.VIDEO_TOKEN_SECRET!, webhookSecret: d.env.VIDEO_WEBHOOK_SECRET!, baseUrl: d.env.VIDEO_BASE_URL, clock: d.clock }) } : {}),
+    ...(d.env.PAYMENT_PARTNER_MODE !== 'fake' ? { payment: createBachs({ mode: d.env.PAYMENT_PARTNER_MODE, apiKey: d.env.PAYMENT_API_KEY!, webhookSecret: d.env.PAYMENT_WEBHOOK_SECRET!, baseUrl: d.env.PAYMENT_BASE_URL, clock: d.clock }) } : {}),
     ...d.real,
   };
   const base: Adapters = {

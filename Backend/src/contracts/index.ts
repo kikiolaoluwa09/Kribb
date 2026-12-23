@@ -259,6 +259,20 @@ export interface TermsPort {
   proposal(dealId: Uuid, tx?: Tx): Promise<TermsView | null>;
 }
 
+// ── Additions by prompt 05 (additive; see docs/handoff.md) ──
+export interface DealPort {
+  /** For jobs: deals in one of these states, oldest first. `payByBefore` and `moveInBy` narrow it to what is due. */
+  idsInStatus(statuses: DealStatus[], due?: { payByBefore?: Date; moveInBy?: string }): Promise<Uuid[]>;
+}
+export interface CasePort {
+  /** What kind of cases block release now. Only an automatic `move_in_unconfirmed` case lets a late confirmation through (G-03). */
+  blockingKinds(dealId: Uuid, tx: Tx): Promise<CaseKind[]>;
+}
+export interface PaymentsPort {
+  /** After a database restore, before money jobs start again: every stored partner event since then, in order. Repeats change nothing. */
+  replayEvents(since: Date, by: Actor, reason: string): Promise<number>;
+}
+
 /** Prompt 01 binds the real one. Until then every call is unauthenticated. */
 export interface Session { actor: Extract<Actor, { type: 'user' | 'staff' }>; accountStatus: string }
 export interface SessionPort {

@@ -18,6 +18,8 @@ export const references = {
   case: async (tx: Tx) => `KRB-C-${(await next(tx, 'ops.case_ref_seq')).padStart(4, '0')}`,
   /** KRB-SUB-NNNNN */
   pass: async (tx: Tx) => `KRB-SUB-${(await next(tx, 'money.sub_ref_seq')).padStart(5, '0')}`,
+  /** KRB-R-NNNNNN */
+  receipt: async (tx: Tx) => `KRB-R-${(await next(tx, 'money.receipt_ref_seq')).padStart(6, '0')}`,
   /** PAY-NNNNN */
   payout: async (tx: Tx) => `PAY-${(await next(tx, 'money.pay_ref_seq')).padStart(5, '0')}`,
 };

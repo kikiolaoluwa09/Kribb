@@ -17,6 +17,7 @@ export const dealRefSeq = core.sequence("deal_ref_seq");
 export const caseRefSeq = ops.sequence("case_ref_seq");
 export const subRefSeq = money.sequence("sub_ref_seq");
 export const payRefSeq = money.sequence("pay_ref_seq");
+export const receiptRefSeq = money.sequence("receipt_ref_seq");
 
 // ───────────── core ─────────────
 export const users = core.table("users", {
@@ -631,11 +632,25 @@ export const dealCancellations = core.table("deal_cancellations", {
   caseId: uuid("case_id"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
   resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: 'date' }),
+  answerBy: timestamp("answer_by", { withTimezone: true, mode: 'date' }),
 }, (table) => [
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "deal_cancellations_deal_id_fkey" }),
   foreignKey({ columns: [table.caseId], foreignColumns: [cases.id], name: "deal_cancellations_case_id_fkey" }),
   foreignKey({ columns: [table.requestedBy], foreignColumns: [users.id], name: "deal_cancellations_requested_by_fkey" }),
   check("deal_cancellations_status_valid", sql`status = ANY (ARRAY['pending'::text, 'agreed'::text, 'declined'::text, 'case_opened'::text, 'not_upheld'::text])`),
+  uniqueIndex("one_open_cancellation").using("btree", table.dealId.asc().nullsLast()).where(sql`status = 'pending'::text`),
+]);
+
+/** Days 1 to 3 after the move-in date are reminders; day 4 is the case. One row each, so a job that runs again sends nothing twice. */
+export const moveInNotices = core.table("move_in_notices", {
+  dealId: uuid("deal_id").notNull(),
+  day: smallint().notNull(),
+  caseId: uuid("case_id"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.dealId, table.day], name: "move_in_notices_pkey"}),
+  foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "move_in_notices_deal_id_fkey" }),
+  check("move_in_notices_day_check", sql`(day >= 1) AND (day <= 4)`),
 ]);
 
 export const leads = core.table("leads", {
@@ -725,7 +740,7 @@ export const payments = money.table("payments", {
   dealId: uuid("deal_id"),
   termsVersion: integer("terms_version"),
   purchaseId: uuid("purchase_id"),
-  payerId: uuid("payer_id").notNull(),
+  payerId: uuid("payer_id"),
   amount: bigint({ mode: "number" }).$type<Kobo>().notNull(),
   method: text().notNull(),
   status: text().notNull(),
@@ -738,6 +753,12 @@ export const payments = money.table("payments", {
   payerNameMatch: boolean("payer_name_match"),
   idempotencyKey: text("idempotency_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  /** For money that fits nothing: the payment it came in on. */
+  originPaymentId: uuid("origin_payment_id"),
+  processingSince: timestamp("processing_since", { withTimezone: true, mode: 'date' }),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: 'date' }),
+  renterToldAt: timestamp("renter_told_at", { withTimezone: true, mode: 'date' }),
+  financeToldAt: timestamp("finance_told_at", { withTimezone: true, mode: 'date' }),
 }, (table): PgTableExtraConfigValue[] => [
   uniqueIndex("one_confirmed_deal_payment").using("btree", table.dealId.asc().nullsLast()).where(sql`((purpose = 'deal'::text) AND (status = 'confirmed'::text))`),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "payments_deal_id_fkey" }),
@@ -748,6 +769,12 @@ export const payments = money.table("payments", {
   check("payments_amount_check", sql`amount > 0`),
   check("payments_purpose_valid", sql`purpose = ANY (ARRAY['deal'::text, 'pass'::text, 'boost_pack'::text, 'seat'::text, 'unmatched'::text])`),
   check("payments_method_valid", sql`method = ANY (ARRAY['bank_transfer'::text, 'card'::text])`),
+  uniqueIndex("one_open_deal_payment").using("btree", table.dealId.asc().nullsLast()).where(sql`((purpose = 'deal'::text) AND (status = ANY (ARRAY['reserved'::text, 'awaiting_transfer'::text, 'processing'::text])))`),
+  index("payments_by_payer").using("btree", table.payerId.asc().nullsLast(), table.id.asc().nullsLast()),
+  index("payments_unfinished").using("btree", table.createdAt.asc().nullsLast()).where(sql`(status = ANY (ARRAY['reserved'::text, 'awaiting_transfer'::text, 'processing'::text]))`),
+  foreignKey({ columns: [table.originPaymentId], foreignColumns: [table.id], name: "payments_origin_payment_id_fkey" }),
+  check("payments_payer_known", sql`payer_id IS NOT NULL OR purpose = 'unmatched'::text`),
+  check("payments_status_valid", sql`status = ANY (ARRAY['reserved'::text, 'awaiting_transfer'::text, 'processing'::text, 'confirmed'::text, 'failed'::text, 'returned'::text, 'expired'::text])`),
 ]);
 
 export const partnerEvents = money.table("partner_events", {
@@ -822,10 +849,23 @@ export const payoutAccounts = money.table("payout_accounts", {
   status: text().notNull(),
   activeFrom: timestamp("active_from", { withTimezone: true, mode: 'date' }),
   stoppedAt: timestamp("stopped_at", { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
 }, (table) => [
   uniqueIndex("one_active_payout_account").using("btree", table.userId.asc().nullsLast()).where(sql`(status = 'active'::text)`),
   foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "payout_accounts_user_id_fkey" }),
   check("payout_accounts_status_valid", sql`status = ANY (ARRAY['security_wait'::text, 'active'::text, 'stopped'::text, 'replaced'::text, 'name_mismatch'::text])`),
+]);
+
+/** R17, G-27: nobody may add or activate an account for this person until then. */
+export const payoutFreezes = money.table("payout_freezes", {
+  id: uuid().primaryKey().notNull(),
+  userId: uuid("user_id").notNull(),
+  until: timestamp({ withTimezone: true, mode: 'date' }).notNull(),
+  reason: text().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
+}, (table) => [
+  index("payout_freezes_by_user").using("btree", table.userId.asc().nullsLast()),
+  foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "payout_freezes_user_id_fkey" }),
 ]);
 
 export const releases = money.table("releases", {
@@ -852,6 +892,8 @@ export const transfers = money.table("transfers", {
   partnerRef: text("partner_ref"),
   failureReason: text("failure_reason"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
+  /** Fixed before the first send, so a retry goes to the same place. */
+  payoutAccountId: uuid("payout_account_id"),
 }, (table) => [
   foreignKey({ columns: [table.releaseId], foreignColumns: [releases.id], name: "transfers_release_id_fkey" }),
   foreignKey({ columns: [table.recipientId], foreignColumns: [users.id], name: "transfers_recipient_id_fkey" }),
@@ -861,6 +903,7 @@ export const transfers = money.table("transfers", {
   check("transfers_recipient_role_check", sql`recipient_role = ANY (ARRAY['landlord'::text, 'agent'::text, 'kribb'::text])`),
   check("transfers_amount_check", sql`amount > 0`),
   check("transfers_status_valid", sql`status = ANY (ARRAY['pending'::text, 'instructed'::text, 'created'::text, 'failed'::text])`),
+  foreignKey({ columns: [table.payoutAccountId], foreignColumns: [payoutAccounts.id], name: "transfers_payout_account_id_fkey" }),
 ]);
 
 export const payouts = money.table("payouts", {
@@ -878,6 +921,12 @@ export const payouts = money.table("payouts", {
   failureReason: text("failure_reason"),
   expectedBy: date("expected_by"),
   paidAt: timestamp("paid_at", { withTimezone: true, mode: 'date' }),
+  attempt: smallint().default(1).notNull(),
+  idempotencyKey: text("idempotency_key").notNull(),
+  /** A later attempt first moves the money from the old destination to the new one. */
+  takeBackRef: text("take_back_ref"),
+  resendRef: text("resend_ref"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
 }, (table) => [
   foreignKey({ columns: [table.transferId], foreignColumns: [transfers.id], name: "payouts_transfer_id_fkey" }),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "payouts_deal_id_fkey" }),
@@ -885,6 +934,14 @@ export const payouts = money.table("payouts", {
   foreignKey({ columns: [table.recipientId], foreignColumns: [users.id], name: "payouts_recipient_id_fkey" }),
   foreignKey({ columns: [table.releaseId], foreignColumns: [releases.id], name: "payouts_release_id_fkey" }),
   unique("payouts_reference_key").on(table.reference),
+  unique("payouts_idempotency_key_key").on(table.idempotencyKey),
+  unique("payouts_partner_ref_key").on(table.partnerRef),
+  unique("payouts_transfer_id_attempt_key").on(table.transferId, table.attempt),
+  uniqueIndex("one_live_payout").using("btree", table.transferId.asc().nullsLast()).where(sql`(status <> ALL (ARRAY['failed'::text, 'returned'::text]))`),
+  index("payouts_by_recipient").using("btree", table.recipientId.asc().nullsLast()),
+  check("payouts_amount_check", sql`amount > 0`),
+  check("payouts_recipient_role_check", sql`recipient_role = ANY (ARRAY['landlord'::text, 'agent'::text, 'kribb'::text])`),
+  check("payouts_status_valid", sql`status = ANY (ARRAY['pending_release'::text, 'queued'::text, 'moving'::text, 'instructed'::text, 'processing'::text, 'paid'::text, 'failed'::text, 'returned'::text])`),
 ]);
 
 export const refunds = money.table("refunds", {
@@ -900,13 +957,18 @@ export const refunds = money.table("refunds", {
   partnerRef: text("partner_ref"),
   idempotencyKey: text("idempotency_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  dealId: uuid("deal_id"),
+  attempt: smallint().default(1).notNull(),
 }, (table) => [
   foreignKey({ columns: [table.cancellationId], foreignColumns: [dealCancellations.id], name: "refunds_cancellation_id_fkey" }),
   foreignKey({ columns: [table.caseId], foreignColumns: [cases.id], name: "refunds_case_id_fkey" }),
   foreignKey({ columns: [table.paymentId], foreignColumns: [payments.id], name: "refunds_payment_id_fkey" }),
   unique("refunds_idempotency_key_key").on(table.idempotencyKey),
   check("refunds_amount_check", sql`amount > 0`),
-  check("refunds_reason_valid", sql`reason = ANY (ARRAY['case_decision'::text, 'cancellation'::text, 'duplicate'::text, 'late'::text, 'wrong_amount'::text])`),
+  check("refunds_reason_valid", sql`reason = ANY (ARRAY['case_decision'::text, 'cancellation'::text, 'duplicate'::text, 'late'::text, 'wrong_amount'::text, 'name_mismatch'::text, 'unknown_payment'::text])`),
+  foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "refunds_deal_id_fkey" }),
+  unique("refunds_partner_ref_key").on(table.partnerRef),
+  check("refunds_status_valid", sql`status = ANY (ARRAY['awaiting_recovery'::text, 'pending'::text, 'instructed'::text, 'processing'::text, 'succeeded'::text, 'failed'::text])`),
 ]);
 
 export const commissionRecoveries = money.table("commission_recoveries", {
@@ -916,9 +978,22 @@ export const commissionRecoveries = money.table("commission_recoveries", {
   amount: bigint({ mode: "number" }).$type<Kobo>(),
   status: text(),
   reviewUntil: date("review_until"),
+  refundId: uuid("refund_id").notNull(),
+  dealId: uuid("deal_id").notNull(),
+  party: text().notNull(),
+  method: text().notNull(),
+  partnerRef: text("partner_ref"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
+  recoveredAt: timestamp("recovered_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
   foreignKey({ columns: [table.caseId], foreignColumns: [cases.id], name: "commission_recoveries_case_id_fkey" }),
   foreignKey({ columns: [table.payoutId], foreignColumns: [payouts.id], name: "commission_recoveries_payout_id_fkey" }),
+  foreignKey({ columns: [table.refundId], foreignColumns: [refunds.id], name: "commission_recoveries_refund_id_fkey" }),
+  foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "commission_recoveries_deal_id_fkey" }),
+  unique("commission_recoveries_refund_id_payout_id_key").on(table.refundId, table.payoutId),
+  check("commission_recoveries_status_valid", sql`status = ANY (ARRAY['owed'::text, 'recovered'::text])`),
+  check("commission_recoveries_method_valid", sql`method = ANY (ARRAY['offset_future_payouts'::text, 'partner_request'::text, 'manual'::text])`),
+  check("commission_recoveries_party_valid", sql`party = ANY (ARRAY['landlord'::text, 'agent'::text, 'kribb'::text])`),
 ]);
 
 export const receipts = money.table("receipts", {
@@ -1330,6 +1405,7 @@ export const reconciliationRuns = ops.table("reconciliation_runs", {
   finishedAt: timestamp("finished_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
   unique("reconciliation_runs_for_date_key").on(table.forDate),
+  check("reconciliation_runs_status_valid", sql`status = ANY (ARRAY['running'::text, 'matched'::text, 'mismatched'::text])`),
 ]);
 
 export const reconciliationItems = ops.table("reconciliation_items", {
@@ -1342,10 +1418,18 @@ export const reconciliationItems = ops.table("reconciliation_items", {
   status: text().notNull(),
   resolvedBy: uuid("resolved_by"),
   resolution: text(),
+  /** The partner's reference, or the check that failed. */
+  ref: text().notNull(),
+  approvalId: uuid("approval_id"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
 }, (table) => [
   foreignKey({ columns: [table.runId], foreignColumns: [reconciliationRuns.id], name: "reconciliation_items_run_id_fkey" }),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "reconciliation_items_deal_id_fkey" }),
   foreignKey({ columns: [table.resolvedBy], foreignColumns: [staffUsers.id], name: "reconciliation_items_resolved_by_fkey" }),
+  unique("reconciliation_items_kind_ref_key").on(table.kind, table.ref),
+  foreignKey({ columns: [table.approvalId], foreignColumns: [approvalRequests.id], name: "reconciliation_items_approval_id_fkey" }),
+  check("reconciliation_items_status_valid", sql`status = ANY (ARRAY['open'::text, 'awaiting_approval'::text, 'resolved'::text])`),
 ]);
 
 export const uploads = ops.table("uploads", {

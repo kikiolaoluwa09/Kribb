@@ -23,6 +23,9 @@ export const CONFIG_SEED: { [K in ConfigKey]: ConfigInput<K> } = {
   'case.decision_hold_days': 0, // G-34
   'money.maker_checker_threshold_kobo': 500_000_000,
   'payout.security_wait_hours': 48,
+  'payment.follow_up_minutes': { ask_partner: 15, tell_renter: 60, tell_finance: 120 },
+  'cancellation.answer_working_days': 2,
+  'refund.max_attempts': 3,
   'listing.min_photos': 5,
   'listing.max_photos': 30,
   'listing.similar': { radius_m: 5_000, rent_spread_bps: 3_000 },

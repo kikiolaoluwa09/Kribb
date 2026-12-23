@@ -48,7 +48,7 @@ export const EVENTS = {
   /** Carries no reason: one of them would say that the new number already has an account. */
   'security.number_change_failed': define({ user_id: id, number_change_id: id }, everyone('user_id', 'number_change_id')),
   /** The case module opens a security case from this. */
-  'security.case_needed': define({ user_id: id, reason: z.enum(['not_me', 'number_change_review']), source_id: id }),
+  'security.case_needed': define({ user_id: id, reason: z.enum(['not_me', 'number_change_review', 'payout_account_stopped']), source_id: id }),
   'verification.updated': define({ check_id: id, subject_type: z.enum(['user', 'listing']), subject_id: id, kind: z.string(), status: z.enum(['pending', 'approved', 'failed', 'expired']), reason: z.string().nullable() }, everyone('check_id', 'subject_type', 'subject_id', 'kind', 'status', 'reason')),
   'verification.expiring': define({ check_id: id, user_id: id, kind: z.string(), expires_on: day }, everyone('check_id', 'kind', 'expires_on')),
   'verification.start_queued': define({ check_id: id }),
@@ -98,7 +98,27 @@ export const EVENTS = {
   /** `version` is the one now in force, or the proposal that was turned down. */
   'terms.changed': define({ deal_id: id, version: z.int(), change: z.enum(['landlord_changed', 'landlord_declined', 'proposal_approved', 'proposal_declined', 'renter_declined']) }, everyone('deal_id', 'version', 'change')),
   'payment.due': define({ deal_id: id, version: z.int(), pay_by: z.iso.datetime() }, { renter: ['deal_id', 'version', 'pay_by'] }),
+  // Added by prompt 05. Amounts go only to the person who paid or is paid them.
+  'payment.confirmed': define({ payment_id: id, deal_id: id.nullable(), purpose: z.enum(['deal', 'pass', 'boost_pack', 'seat']), source_id: id, amount }, { renter: ['payment_id', 'deal_id', 'purpose', 'amount'], landlord: ['deal_id', 'purpose'], agent: ['deal_id', 'purpose'] }),
+  'payment.failed': define({ payment_id: id, deal_id: id.nullable(), purpose: z.enum(['deal', 'pass', 'boost_pack', 'seat']), reason: z.string() }, everyone('payment_id', 'deal_id', 'purpose', 'reason')),
+  /** An hour in, and the bank still hasn't said. */
+  'payment.delayed': define({ payment_id: id, deal_id: id.nullable() }, everyone('payment_id', 'deal_id')),
+  'move_in.due': define({ deal_id: id, move_in_on: day }, { renter: ['deal_id', 'move_in_on'], landlord: ['deal_id', 'move_in_on'] }),
+  'move_in.late': define({ deal_id: id, day: z.int().min(1).max(3) }, { renter: ['deal_id', 'day'], landlord: ['deal_id', 'day'] }),
+  'move_in.escalated': define({ deal_id: id, case_id: id }, { renter: ['deal_id', 'case_id'], landlord: ['deal_id', 'case_id'] }),
+  /** One side has confirmed. It goes to the other. */
+  'move_in.confirmed': define({ deal_id: id, by: z.enum(['renter', 'landlord']) }, { renter: ['deal_id', 'by'], landlord: ['deal_id', 'by'] }),
+  'cancellation.requested': define({ deal_id: id, request_id: id, by: z.enum(['renter', 'landlord']) }, { renter: ['deal_id', 'request_id', 'by'], landlord: ['deal_id', 'request_id', 'by'] }),
+  'cancellation.answered': define({ deal_id: id, request_id: id, answer: z.enum(['agreed', 'case_opened']) }, { renter: ['deal_id', 'request_id', 'answer'], landlord: ['deal_id', 'request_id', 'answer'] }),
+  'payout.sent': define({ deal_id: id, payout_id: id, amount }, { landlord: ['deal_id', 'payout_id', 'amount'], agent: ['deal_id', 'payout_id', 'amount'] }),
+  'payout.paid': define({ deal_id: id, payout_id: id, amount }, { landlord: ['deal_id', 'payout_id', 'amount'], agent: ['deal_id', 'payout_id', 'amount'] }),
+  'payout.failed': define({ deal_id: id, payout_id: id, reason: z.string() }, { landlord: ['deal_id', 'payout_id', 'reason'], agent: ['deal_id', 'payout_id', 'reason'] }),
+  'payout_account.added': define({ user_id: id, payout_destination_id: id, active_from: z.iso.datetime() }, { landlord: ['payout_destination_id', 'active_from'], agent: ['payout_destination_id', 'active_from'] }),
+  'payout_account.activated': define({ user_id: id, payout_destination_id: id }, { landlord: ['payout_destination_id'], agent: ['payout_destination_id'] }),
   // Internal.
+  'partner.event_received': define({ event_row_id: id }),
+  /** Work for the money queue. Each step looks at what has been done before it does anything. */
+  'money.step_due': define({ step: z.enum(['transfers', 'payout', 'refund', 'recovery', 'resume']), id }),
   'listing.geocode_requested': define({ listing_id: id }),
   /** A video that was too long, or deleted before anyone saw it. */
   'video.discarded': define({ media_id: id }),

@@ -17,7 +17,13 @@ export const dealPolicies = {
   'terms.accept': { cells: { landlord: 'Party' }, money: true, denied: { agent: 'ONLY_LANDLORD_ACCEPTS', agency_owner: 'ONLY_LANDLORD_ACCEPTS' } },
   'terms.agree_and_pay': { cells: { renter: 'Party' }, money: true },
   'move_in.confirm': { cells: { renter: 'Party', landlord: 'Party' }, money: true },
+  /** Only a renter's request waits for an answer, and only the landlord can give it (G-04). */
+  'cancellation.request': { cells: { renter: 'Party', landlord: 'Party' }, money: true, derived: true },
+  'cancellation.answer': { cells: { landlord: 'Party' }, money: true, derived: true },
   'deal.view': { cells: { ...bothSides, case_reviewer: 'Y', case_lead: 'Y', finance_ops: 'Y', admin: 'Y' }, record: true, derived: true },
   'deal.search': { cells: { case_reviewer: 'Y', case_lead: 'Y', finance_ops: 'Y', support: 'Y', admin: 'Y' }, record: true },
   'payment_report.view': { cells: { case_reviewer: 'Y', case_lead: 'Y', finance_ops: 'Y', admin: 'Y' }, record: true },
+  /** The two people who approve a resolution must differ; the service and the database both check. */
+  'reconciliation.view': { cells: { finance_ops: 'Y', admin: 'Y' }, record: true, derived: true },
+  'reconciliation.resolve': { cells: { finance_ops: 'Y' }, money: true, derived: true },
 } as const satisfies Record<string, Row>;

@@ -40,3 +40,22 @@ export interface VideoProvider {
 }
 export interface MalwareScanner { scan(key: string): Promise<'clean' | 'infected'> }  // ClamAV
 export interface ObjectStorage { presignPut(i: { bucket: 'public' | 'private'; key: string; contentType: string; size: number; ttlSeconds: number }): Promise<string>; presignGet(i: { bucket: 'private'; key: string; ttlSeconds: number }): Promise<string>; read(key: string): Promise<Buffer>; write(i: { bucket: 'public' | 'private'; key: string; body: Buffer; contentType: string }): Promise<void>; remove(key: string): Promise<void> }
+
+/** Added by 05. Everything is found again by its key or reference, so nothing is ever sent twice after a timeout. */
+export interface PaymentPartner {
+  findCollection(idempotencyKey: string): Promise<Collection | null>;
+  findPayout(idempotencyKey: string): Promise<PartnerPayout | null>;
+  findRefund(idempotencyKey: string): Promise<PartnerRefund | null>;
+  getPayout(ref: string): Promise<PartnerPayout>;
+  getRefund(ref: string): Promise<PartnerRefund>;
+  /** Moves money from a recipient back to Kribb's partner balance, never more than the recipient's balance there. Never touches their bank. findTransfer() finds it too. */
+  takeBack(i: { recipientAccountId: string; amount: Kobo; idempotencyKey: string }): Promise<Transfer>;
+  /** True when the partner pays nobody out by itself. */
+  automaticPayoutsOff(): Promise<boolean>;
+}
+export interface Collection {
+  /** What createCollection() was given: our payment's ID. */
+  reference?: string;
+}
+/** Why a bank turned a payment or payout down, whoever the partner is. */
+export type BankReason = 'account_closed' | 'account_invalid' | 'name_mismatch' | 'insufficient_funds' | 'declined' | 'bank_unavailable' | 'other';

@@ -44,6 +44,10 @@ export const createTelemetry = (opts: { sentryDsn?: string | undefined; environm
     maskedMessages: new Counter({ name: 'kribb_masked_messages_total', help: 'Chat messages with contact or bank details hidden', registers }),
     terms: new Counter({ name: 'kribb_terms_events_total', help: 'Terms versions by what happened to them', labelNames: ['event'], registers }),
     agreementsWaiting: new Gauge({ name: 'kribb_terms_agreements_waiting', help: 'Terms versions still without their agreement after 10 minutes', registers }),
+    payments: new Counter({ name: 'kribb_payment_events_total', help: 'Payments by what happened to them', labelNames: ['event'], registers }),
+    settlements: new Counter({ name: 'kribb_settlement_events_total', help: 'Move-in confirmations, releases, transfers, payouts, refunds and payout accounts', labelNames: ['event'], registers }),
+    reconciliationOpen: new Gauge({ name: 'kribb_reconciliation_items_open', help: 'Differences with the partner that nobody has resolved', registers }),
+    reconciledAt: new Gauge({ name: 'kribb_reconciliation_last_success_seconds', help: 'When the last reconciliation finished, as Unix time', registers }),
     media: new Counter({ name: 'kribb_media_total', help: 'Listing photos, videos and documents by result', labelNames: ['kind', 'result'], registers }),
     captureError: (error: unknown, tags: Record<string, string> = {}): void => { Sentry.captureException(error, { tags }); },
   };
