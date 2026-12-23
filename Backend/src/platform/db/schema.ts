@@ -582,6 +582,11 @@ export const termsVersions = core.table("terms_versions", {
 }, (table) => [
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "terms_versions_deal_id_fkey" }),
   primaryKey({ columns: [table.dealId, table.version], name: "terms_versions_pkey"}),
+  uniqueIndex("one_pending_terms").on(table.dealId).where(sql`status = 'pending_landlord'`),
+  index("terms_without_agreement").on(table.createdAt).where(sql`agreement_doc_key IS NULL`),
+  check("terms_versions_totals_valid", sql`version > 0 AND renter_total >= 0 AND landlord_net >= 0`),
+  check("terms_versions_approval_valid", sql`status NOT IN ('approved', 'agreed') OR landlord_approved_at IS NOT NULL`),
+  check("terms_versions_agreement_valid", sql`status <> 'agreed' OR renter_agreed_at IS NOT NULL`),
   check("terms_versions_status_valid", sql`status = ANY (ARRAY['pending_landlord'::text, 'approved'::text, 'agreed'::text, 'superseded'::text, 'declined'::text])`),
   check("terms_versions_proposed_by_valid", sql`proposed_by = ANY (ARRAY['system'::text, 'landlord'::text, 'renter'::text])`),
 ]);

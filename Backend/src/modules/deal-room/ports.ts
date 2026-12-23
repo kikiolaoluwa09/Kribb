@@ -42,6 +42,7 @@ export const dealPort = ({ room, deals }: Services): DealPort => ({
   async get(id, tx) { const row = await room.find(id, tx); return row && dealView(row); },
   lock: async (id, tx) => dealView(await room.lock(tx, id)),
   isParty: deals.isParty,
+  async parties(id, tx) { const row = await room.find(id, tx); return row ? room.parties(row, tx) : []; },
   acceptedBid: deals.acceptedBid,
   getBid: deals.getBid,
   // Field by field: a caller that forces `heldForReportAt` or `agentId` past the types changes nothing.

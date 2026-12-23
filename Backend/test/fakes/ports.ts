@@ -38,6 +38,7 @@ export class World {
       getBid: async (id) => this.bids.get(id) ?? null }),
     payoutAccounts: partial<Ports['payoutAccounts']>({ hasActive: async () => this.payoutAccountActive, freezeChanges: async (userId, until) => { this.freezes.push({ userId, until }); } }),
     terms: partial<Ports['terms']>({
+      get: async () => null, proposal: async () => null,
       agreed: async (dealId) => this.agreedTerms && { dealId, ...this.agreedTerms, status: 'agreed', lines: [], landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null },
       // Until 04. Counts the calls, and can fail like the real one.
       buildForDeal: async (dealId) => { if (this.termsFail) throw new Error('terms could not be built'); this.termsBuilt.push(dealId); return { dealId, version: 1, status: 'pending_landlord', lines: [], renterTotal: kobo(0), landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null }; },

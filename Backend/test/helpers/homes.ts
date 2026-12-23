@@ -36,13 +36,15 @@ export class Shop {
   defaultLimit: number | null = 1_000;
   features = new Map<Uuid, Set<Feature>>();
   boosted: Uuid[] = [];
+  /** What a landlord's plan is, and what it charges on a home they let themselves. */
+  plans = new Map<Uuid, { plan: string; bps: Bps }>();
   give(user: Uuid, ...f: Feature[]) { this.features.set(user, new Set(f)); }
   readonly module: KribbModule = {
     name: 'test-shop',
     register: (ctx) => {
       ctx.bindPort('entitlements', {
-        planFor: async (id) => ({ plan: 'test_plan', endsAt: null, limits: { live_listings: this.limits.has(id) ? this.limits.get(id)! : this.defaultLimit, boosts_per_30d: 0, refresh_slots: 0, seats: 0 } }),
-        directFeeBps: async () => bps(400),
+        planFor: async (id) => ({ plan: this.plans.get(id)?.plan ?? 'test_plan', endsAt: null, limits: { live_listings: this.limits.has(id) ? this.limits.get(id)! : this.defaultLimit, boosts_per_30d: 0, refresh_slots: 0, seats: 0 } }),
+        directFeeBps: async (id) => this.plans.get(id)?.bps ?? bps(400),
         can: async (id, f) => (this.features.get(id)?.has(f) ? { allowed: true } : { allowed: false, cheapestPlan: 'x' }),
       });
       ctx.bindPort('sponsored', { boostedIds: async () => this.boosted, activeBoosts: async (ids) => new Set(ids.filter((i) => this.boosted.includes(i))) });

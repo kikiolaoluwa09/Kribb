@@ -465,6 +465,162 @@
           "annual_rent"
         ]
       },
+      "TermsLineInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "annual_rent",
+              "agent_commission",
+              "renter_service_fee",
+              "caution_deposit",
+              "landlord_fee",
+              "fee_vat"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "fixed"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "bps"
+                  },
+                  "bps": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "of": {
+                    "type": "string",
+                    "const": "annual_rent"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "bps",
+                  "of"
+                ]
+              }
+            ]
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "renter",
+              "landlord",
+              "agent",
+              "kribb"
+            ]
+          },
+          "recipient": {
+            "type": "string",
+            "enum": [
+              "renter",
+              "landlord",
+              "agent",
+              "kribb"
+            ]
+          },
+          "refundable": {
+            "type": "boolean",
+            "description": "After move-in. Until then everything can be refunded"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "amount",
+          "basis",
+          "payer",
+          "recipient",
+          "refundable"
+        ]
+      },
+      "DealMoneyInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_landlord",
+              "approved",
+              "agreed",
+              "superseded",
+              "declined"
+            ]
+          },
+          "proposed_by": {
+            "type": "string",
+            "enum": [
+              "system",
+              "landlord",
+              "renter"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermsLineInput"
+            },
+            "description": "My side only. They add up to my total"
+          },
+          "total_to_pay": {
+            "description": "For the renter",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "you_receive": {
+            "description": "For the landlord",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "commission": {
+            "description": "For the agent",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "below_private_minimum": {
+            "description": "Only for the landlord: how far the rent is below their own private minimum",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "proposed_by",
+          "lines"
+        ]
+      },
       "DealStateInput": {
         "type": "object",
         "properties": {
@@ -974,6 +1130,19 @@
                   }
                 ]
               },
+              "proposed_version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the renter has proposed and the landlord hasn’t answered"
+              },
               "pay_by": {
                 "anyOf": [
                   {
@@ -1002,8 +1171,20 @@
             "required": [
               "current_version",
               "agreed_version",
+              "proposed_version",
               "pay_by"
             ]
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DealMoneyInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms in force, once there are any"
           },
           "move_in_on": {
             "anyOf": [
@@ -1059,6 +1240,7 @@
           "bids",
           "inspections",
           "terms",
+          "money",
           "move_in_on",
           "paused_for_checks",
           "created_at",
@@ -3615,6 +3797,264 @@
           "created_at"
         ]
       },
+      "TermsInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_landlord",
+              "approved",
+              "agreed",
+              "superseded",
+              "declined"
+            ]
+          },
+          "proposed_by": {
+            "type": "string",
+            "enum": [
+              "system",
+              "landlord",
+              "renter"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermsLineInput"
+            },
+            "description": "My side only. They add up to my total"
+          },
+          "total_to_pay": {
+            "description": "For the renter",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "you_receive": {
+            "description": "For the landlord",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "commission": {
+            "description": "For the agent",
+            "$ref": "#/components/schemas/MoneyInput"
+          },
+          "below_private_minimum": {
+            "description": "Only for the landlord: how far the rent is below their own private minimum",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenancy_start": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "tenancy_end": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "landlord_approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "renter_agreed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The version in force"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": [
+                  "url",
+                  "expires_at"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A link to the PDF. Null for the few seconds it takes to make; until then nobody can approve or agree"
+          },
+          "payout_account_ready": {
+            "description": "For the landlord: approving needs one, and a new account takes 48 hours to be ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "proposed_by",
+          "lines",
+          "tenancy_start",
+          "tenancy_end",
+          "landlord_approved_at",
+          "renter_agreed_at",
+          "current",
+          "agreement"
+        ]
+      },
+      "TermsStateInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_landlord",
+              "approved",
+              "agreed",
+              "superseded",
+              "declined"
+            ]
+          },
+          "deal": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "INQUIRY",
+                  "NEGOTIATING",
+                  "TERMS_PENDING_LANDLORD",
+                  "AWAITING_PAYMENT",
+                  "PAYMENT_PROCESSING",
+                  "PAYMENT_EXPIRED",
+                  "FUNDED",
+                  "CANCELLATION_REQUESTED",
+                  "DISPUTED",
+                  "AWAITING_MOVE_IN_CONFIRMATION",
+                  "RELEASE_APPROVED",
+                  "SETTLEMENT_PROCESSING",
+                  "PAYOUT_FAILED",
+                  "SETTLEMENT_EXCEPTION",
+                  "SETTLED",
+                  "REFUND_PENDING",
+                  "REFUNDED",
+                  "PARTIALLY_REFUNDED",
+                  "CLOSED_PASSED",
+                  "CLOSED_BEFORE_PAYMENT"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "current_terms_version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "agreed_terms_version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pay_by": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      "display_lagos": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "display_lagos"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "version",
+              "current_terms_version",
+              "agreed_terms_version",
+              "pay_by"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "deal"
+        ]
+      },
       "ErrorInput": {
         "type": "object",
         "properties": {
@@ -4153,6 +4593,166 @@
         ],
         "additionalProperties": false
       },
+      "TermsLine": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "annual_rent",
+              "agent_commission",
+              "renter_service_fee",
+              "caution_deposit",
+              "landlord_fee",
+              "fee_vat"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "fixed"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "bps"
+                  },
+                  "bps": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "of": {
+                    "type": "string",
+                    "const": "annual_rent"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "bps",
+                  "of"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "renter",
+              "landlord",
+              "agent",
+              "kribb"
+            ]
+          },
+          "recipient": {
+            "type": "string",
+            "enum": [
+              "renter",
+              "landlord",
+              "agent",
+              "kribb"
+            ]
+          },
+          "refundable": {
+            "type": "boolean",
+            "description": "After move-in. Until then everything can be refunded"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "amount",
+          "basis",
+          "payer",
+          "recipient",
+          "refundable"
+        ],
+        "additionalProperties": false
+      },
+      "DealMoney": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_landlord",
+              "approved",
+              "agreed",
+              "superseded",
+              "declined"
+            ]
+          },
+          "proposed_by": {
+            "type": "string",
+            "enum": [
+              "system",
+              "landlord",
+              "renter"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermsLine"
+            },
+            "description": "My side only. They add up to my total"
+          },
+          "total_to_pay": {
+            "description": "For the renter",
+            "$ref": "#/components/schemas/Money"
+          },
+          "you_receive": {
+            "description": "For the landlord",
+            "$ref": "#/components/schemas/Money"
+          },
+          "commission": {
+            "description": "For the agent",
+            "$ref": "#/components/schemas/Money"
+          },
+          "below_private_minimum": {
+            "description": "Only for the landlord: how far the rent is below their own private minimum",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "proposed_by",
+          "lines"
+        ],
+        "additionalProperties": false
+      },
       "DealState": {
         "type": "object",
         "properties": {
@@ -4673,6 +5273,19 @@
                   }
                 ]
               },
+              "proposed_version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the renter has proposed and the landlord hasn’t answered"
+              },
               "pay_by": {
                 "anyOf": [
                   {
@@ -4702,9 +5315,21 @@
             "required": [
               "current_version",
               "agreed_version",
+              "proposed_version",
               "pay_by"
             ],
             "additionalProperties": false
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DealMoney"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms in force, once there are any"
           },
           "move_in_on": {
             "anyOf": [
@@ -4760,6 +5385,7 @@
           "bids",
           "inspections",
           "terms",
+          "money",
           "move_in_on",
           "paused_for_checks",
           "created_at",
@@ -7376,6 +8002,269 @@
           "paused",
           "new_matches",
           "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "Terms": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_landlord",
+              "approved",
+              "agreed",
+              "superseded",
+              "declined"
+            ]
+          },
+          "proposed_by": {
+            "type": "string",
+            "enum": [
+              "system",
+              "landlord",
+              "renter"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermsLine"
+            },
+            "description": "My side only. They add up to my total"
+          },
+          "total_to_pay": {
+            "description": "For the renter",
+            "$ref": "#/components/schemas/Money"
+          },
+          "you_receive": {
+            "description": "For the landlord",
+            "$ref": "#/components/schemas/Money"
+          },
+          "commission": {
+            "description": "For the agent",
+            "$ref": "#/components/schemas/Money"
+          },
+          "below_private_minimum": {
+            "description": "Only for the landlord: how far the rent is below their own private minimum",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenancy_start": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "tenancy_end": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "landlord_approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "renter_agreed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The version in force"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": [
+                  "url",
+                  "expires_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A link to the PDF. Null for the few seconds it takes to make; until then nobody can approve or agree"
+          },
+          "payout_account_ready": {
+            "description": "For the landlord: approving needs one, and a new account takes 48 hours to be ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "proposed_by",
+          "lines",
+          "tenancy_start",
+          "tenancy_end",
+          "landlord_approved_at",
+          "renter_agreed_at",
+          "current",
+          "agreement"
+        ],
+        "additionalProperties": false
+      },
+      "TermsState": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_landlord",
+              "approved",
+              "agreed",
+              "superseded",
+              "declined"
+            ]
+          },
+          "deal": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "INQUIRY",
+                  "NEGOTIATING",
+                  "TERMS_PENDING_LANDLORD",
+                  "AWAITING_PAYMENT",
+                  "PAYMENT_PROCESSING",
+                  "PAYMENT_EXPIRED",
+                  "FUNDED",
+                  "CANCELLATION_REQUESTED",
+                  "DISPUTED",
+                  "AWAITING_MOVE_IN_CONFIRMATION",
+                  "RELEASE_APPROVED",
+                  "SETTLEMENT_PROCESSING",
+                  "PAYOUT_FAILED",
+                  "SETTLEMENT_EXCEPTION",
+                  "SETTLED",
+                  "REFUND_PENDING",
+                  "REFUNDED",
+                  "PARTIALLY_REFUNDED",
+                  "CLOSED_PASSED",
+                  "CLOSED_BEFORE_PAYMENT"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "current_terms_version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "agreed_terms_version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pay_by": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      "display_lagos": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "display_lagos"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "version",
+              "current_terms_version",
+              "agreed_terms_version",
+              "pay_by"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "deal"
         ],
         "additionalProperties": false
       },
@@ -20160,6 +21049,594 @@
                     "data"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/terms/{version}": {
+      "get": {
+        "summary": "One version of the terms, as I may see it",
+        "description": "The link to the agreement works for 15 minutes.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "in": "path",
+            "name": "version",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Terms"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/terms": {
+      "put": {
+        "summary": "Change the terms (landlord)",
+        "description": "Writes a new version; anything left out stays as it was. Before approval the deal goes back to negotiating. After it, the renter must agree again. Needs If-Match with the deal’s version. Not possible once a payment is in progress.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "annual_rent": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 50000000000,
+                    "multipleOf": 100
+                  },
+                  "move_in_on": {
+                    "description": "From tomorrow to 180 days ahead",
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "caution_deposit": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/terms/proposals": {
+      "post": {
+        "summary": "Propose other terms (renter)",
+        "description": "Rent and move-in date only. The terms in force can still be paid while the landlord decides. Replaces an earlier proposal.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "annual_rent": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 50000000000,
+                    "multipleOf": 100
+                  },
+                  "move_in_on": {
+                    "description": "From tomorrow to 180 days ahead",
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/terms/{version}/approve": {
+      "post": {
+        "summary": "Approve these terms (landlord only)",
+        "description": "Holds the home for this renter, who then has 36 hours to pay. Also accepts what a renter proposed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "in": "path",
+            "name": "version",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/terms/{version}/reject": {
+      "post": {
+        "summary": "Turn these terms down (landlord)",
+        "description": "A renter’s proposal is dropped and the terms in force stay. The first terms go back to negotiating.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "in": "path",
+            "name": "version",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/terms/{version}/agree": {
+      "post": {
+        "summary": "Agree to these terms (renter)",
+        "description": "Only the version in force can be agreed to, and only agreed terms can be paid.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "in": "path",
+            "name": "version",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/terms/{version}/decline": {
+      "post": {
+        "summary": "Decline changed terms (renter)",
+        "description": "The version before them is in force again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "in": "path",
+            "name": "version",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsState"
                 }
               }
             }

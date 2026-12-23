@@ -8123,6 +8123,473 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/deals/{id}/terms/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One version of the terms, as I may see it
+         * @description The link to the agreement works for 15 minutes.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    version: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Terms"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the terms (landlord)
+         * @description Writes a new version; anything left out stays as it was. Before approval the deal goes back to negotiating. After it, the renter must agree again. Needs If-Match with the deal’s version. Not possible once a payment is in progress.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        annual_rent?: number;
+                        /**
+                         * Format: date
+                         * @description From tomorrow to 180 days ahead
+                         */
+                        move_in_on?: string;
+                        caution_deposit?: 0;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermsState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/terms/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose other terms (renter)
+         * @description Rent and move-in date only. The terms in force can still be paid while the landlord decides. Replaces an earlier proposal.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        annual_rent?: number;
+                        /**
+                         * Format: date
+                         * @description From tomorrow to 180 days ahead
+                         */
+                        move_in_on?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermsState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/terms/{version}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve these terms (landlord only)
+         * @description Holds the home for this renter, who then has 36 hours to pay. Also accepts what a renter proposed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    version: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermsState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/terms/{version}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn these terms down (landlord)
+         * @description A renter’s proposal is dropped and the terms in force stay. The first terms go back to negotiating.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    version: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermsState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/terms/{version}/agree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agree to these terms (renter)
+         * @description Only the version in force can be agreed to, and only agreed terms can be paid.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    version: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermsState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/terms/{version}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline changed terms (renter)
+         * @description The version before them is in force again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    version: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TermsState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/sms": {
         parameters: {
             query?: never;
@@ -8393,6 +8860,45 @@ export interface components {
             bathrooms: number | null;
             annual_rent: components["schemas"]["MoneyInput"] | null;
         };
+        TermsLineInput: {
+            /** @enum {string} */
+            code: "annual_rent" | "agent_commission" | "renter_service_fee" | "caution_deposit" | "landlord_fee" | "fee_vat";
+            label: string;
+            amount: components["schemas"]["MoneyInput"];
+            basis: {
+                /** @constant */
+                kind: "fixed";
+            } | {
+                /** @constant */
+                kind: "bps";
+                bps: number;
+                /** @constant */
+                of: "annual_rent";
+            };
+            /** @enum {string} */
+            payer: "renter" | "landlord" | "agent" | "kribb";
+            /** @enum {string} */
+            recipient: "renter" | "landlord" | "agent" | "kribb";
+            /** @description After move-in. Until then everything can be refunded */
+            refundable: boolean;
+        };
+        DealMoneyInput: {
+            version: number;
+            /** @enum {string} */
+            status: "pending_landlord" | "approved" | "agreed" | "superseded" | "declined";
+            /** @enum {string} */
+            proposed_by: "system" | "landlord" | "renter";
+            /** @description My side only. They add up to my total */
+            lines: components["schemas"]["TermsLineInput"][];
+            /** @description For the renter */
+            total_to_pay?: components["schemas"]["MoneyInput"];
+            /** @description For the landlord */
+            you_receive?: components["schemas"]["MoneyInput"];
+            /** @description For the agent */
+            commission?: components["schemas"]["MoneyInput"];
+            /** @description Only for the landlord: how far the rent is below their own private minimum */
+            below_private_minimum?: components["schemas"]["MoneyInput"] | null;
+        };
         DealStateInput: {
             /** Format: uuid */
             id: string;
@@ -8492,12 +8998,16 @@ export interface components {
             terms: {
                 current_version: number | null;
                 agreed_version: number | null;
+                /** @description What the renter has proposed and the landlord hasn’t answered */
+                proposed_version: number | null;
                 pay_by: {
                     /** Format: date-time */
                     at: string;
                     display_lagos: string;
                 } | null;
             };
+            /** @description The terms in force, once there are any */
+            money: components["schemas"]["DealMoneyInput"] | null;
             move_in_on: string | null;
             /** @description Nothing moves forward until Kribb has finished checking this home */
             paused_for_checks: boolean;
@@ -9001,6 +9511,58 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        TermsInput: {
+            version: number;
+            /** @enum {string} */
+            status: "pending_landlord" | "approved" | "agreed" | "superseded" | "declined";
+            /** @enum {string} */
+            proposed_by: "system" | "landlord" | "renter";
+            /** @description My side only. They add up to my total */
+            lines: components["schemas"]["TermsLineInput"][];
+            /** @description For the renter */
+            total_to_pay?: components["schemas"]["MoneyInput"];
+            /** @description For the landlord */
+            you_receive?: components["schemas"]["MoneyInput"];
+            /** @description For the agent */
+            commission?: components["schemas"]["MoneyInput"];
+            /** @description Only for the landlord: how far the rent is below their own private minimum */
+            below_private_minimum?: components["schemas"]["MoneyInput"] | null;
+            /** Format: date */
+            tenancy_start: string;
+            /** Format: date */
+            tenancy_end: string;
+            landlord_approved_at: string | null;
+            renter_agreed_at: string | null;
+            /** @description The version in force */
+            current: boolean;
+            /** @description A link to the PDF. Null for the few seconds it takes to make; until then nobody can approve or agree */
+            agreement: {
+                url: string;
+                /** Format: date-time */
+                expires_at: string;
+            } | null;
+            /** @description For the landlord: approving needs one, and a new account takes 48 hours to be ready */
+            payout_account_ready?: boolean;
+        };
+        TermsStateInput: {
+            version: number;
+            /** @enum {string} */
+            status: "pending_landlord" | "approved" | "agreed" | "superseded" | "declined";
+            deal: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+                version: number;
+                current_terms_version: number | null;
+                agreed_terms_version: number | null;
+                pay_by: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                } | null;
+            };
+        };
         ErrorInput: {
             error: {
                 /** @enum {string} */
@@ -9110,6 +9672,45 @@ export interface components {
             bathrooms: number | null;
             annual_rent: components["schemas"]["Money"] | null;
         };
+        TermsLine: {
+            /** @enum {string} */
+            code: "annual_rent" | "agent_commission" | "renter_service_fee" | "caution_deposit" | "landlord_fee" | "fee_vat";
+            label: string;
+            amount: components["schemas"]["Money"];
+            basis: {
+                /** @constant */
+                kind: "fixed";
+            } | {
+                /** @constant */
+                kind: "bps";
+                bps: number;
+                /** @constant */
+                of: "annual_rent";
+            };
+            /** @enum {string} */
+            payer: "renter" | "landlord" | "agent" | "kribb";
+            /** @enum {string} */
+            recipient: "renter" | "landlord" | "agent" | "kribb";
+            /** @description After move-in. Until then everything can be refunded */
+            refundable: boolean;
+        };
+        DealMoney: {
+            version: number;
+            /** @enum {string} */
+            status: "pending_landlord" | "approved" | "agreed" | "superseded" | "declined";
+            /** @enum {string} */
+            proposed_by: "system" | "landlord" | "renter";
+            /** @description My side only. They add up to my total */
+            lines: components["schemas"]["TermsLine"][];
+            /** @description For the renter */
+            total_to_pay?: components["schemas"]["Money"];
+            /** @description For the landlord */
+            you_receive?: components["schemas"]["Money"];
+            /** @description For the agent */
+            commission?: components["schemas"]["Money"];
+            /** @description Only for the landlord: how far the rent is below their own private minimum */
+            below_private_minimum?: components["schemas"]["Money"] | null;
+        };
         DealState: {
             /** Format: uuid */
             id: string;
@@ -9209,12 +9810,16 @@ export interface components {
             terms: {
                 current_version: number | null;
                 agreed_version: number | null;
+                /** @description What the renter has proposed and the landlord hasn’t answered */
+                proposed_version: number | null;
                 pay_by: {
                     /** Format: date-time */
                     at: string;
                     display_lagos: string;
                 } | null;
             };
+            /** @description The terms in force, once there are any */
+            money: components["schemas"]["DealMoney"] | null;
             move_in_on: string | null;
             /** @description Nothing moves forward until Kribb has finished checking this home */
             paused_for_checks: boolean;
@@ -9717,6 +10322,58 @@ export interface components {
             new_matches: number;
             /** Format: date-time */
             created_at: string;
+        };
+        Terms: {
+            version: number;
+            /** @enum {string} */
+            status: "pending_landlord" | "approved" | "agreed" | "superseded" | "declined";
+            /** @enum {string} */
+            proposed_by: "system" | "landlord" | "renter";
+            /** @description My side only. They add up to my total */
+            lines: components["schemas"]["TermsLine"][];
+            /** @description For the renter */
+            total_to_pay?: components["schemas"]["Money"];
+            /** @description For the landlord */
+            you_receive?: components["schemas"]["Money"];
+            /** @description For the agent */
+            commission?: components["schemas"]["Money"];
+            /** @description Only for the landlord: how far the rent is below their own private minimum */
+            below_private_minimum?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            tenancy_start: string;
+            /** Format: date */
+            tenancy_end: string;
+            landlord_approved_at: string | null;
+            renter_agreed_at: string | null;
+            /** @description The version in force */
+            current: boolean;
+            /** @description A link to the PDF. Null for the few seconds it takes to make; until then nobody can approve or agree */
+            agreement: {
+                url: string;
+                /** Format: date-time */
+                expires_at: string;
+            } | null;
+            /** @description For the landlord: approving needs one, and a new account takes 48 hours to be ready */
+            payout_account_ready?: boolean;
+        };
+        TermsState: {
+            version: number;
+            /** @enum {string} */
+            status: "pending_landlord" | "approved" | "agreed" | "superseded" | "declined";
+            deal: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+                version: number;
+                current_terms_version: number | null;
+                agreed_terms_version: number | null;
+                pay_by: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                } | null;
+            };
         };
         Error: {
             error: {

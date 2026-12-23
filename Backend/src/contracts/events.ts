@@ -92,6 +92,12 @@ export const EVENTS = {
   'inspection.no_show': define({ ...visitFields, missed_by: z.enum(['renter', 'host']) }, everyone(...VISIT, 'missed_by')),
   /** To the renter and the person showing the home. Ask inspections.forViewer() for the place when sending. */
   'inspection.reminder': define({ ...visitFields, when: z.enum(['day_before', 'two_hours']) }, everyone(...VISIT, 'when')),
+  // Added by prompt 04. The app asks for the amounts, and is shown only its own side of them.
+  /** To the landlord, once the agreement they are approving exists. */
+  'terms.pending_approval': define({ deal_id: id, version: z.int() }, { landlord: ['deal_id', 'version'] }),
+  /** `version` is the one now in force, or the proposal that was turned down. */
+  'terms.changed': define({ deal_id: id, version: z.int(), change: z.enum(['landlord_changed', 'landlord_declined', 'proposal_approved', 'proposal_declined', 'renter_declined']) }, everyone('deal_id', 'version', 'change')),
+  'payment.due': define({ deal_id: id, version: z.int(), pay_by: z.iso.datetime() }, { renter: ['deal_id', 'version', 'pay_by'] }),
   // Internal.
   'listing.geocode_requested': define({ listing_id: id }),
   /** A video that was too long, or deleted before anyone saw it. */

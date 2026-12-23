@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Uuid } from '../../src/contracts/index.js';
+import type { KribbModule } from '../../src/context.js';
 import { dealRoomModule } from '../../src/modules/deal-room/index.js';
 import { createServices } from '../../src/modules/deal-room/services.js';
 import { schema } from '../../src/platform/db/index.js';
@@ -15,8 +16,8 @@ type User = { id: Uuid; token: string };
 type HomeSet = NonNullable<Parameters<ReturnType<typeof useHomes>['live']>[1]>;
 
 /** Homes with the real mandates, deals, bids and visits on top. */
-export const useRooms = (o: HarnessOptions = {}) => {
-  const t = useHomes({ more: [dealRoomModule], ...o });
+export const useRooms = ({ more = [], ...o }: HarnessOptions & { more?: KribbModule[] } = {}) => {
+  const t = useHomes({ more: [dealRoomModule, ...more], ...o });
   const { p, h, db } = t;
   const ok = async (sent: Promise<Sent>) => { const r = await sent; if (r.status >= 400) throw new Error(JSON.stringify(r.body)); return r.body; }; // eslint-disable-line @typescript-eslint/no-unsafe-return
   const r = {

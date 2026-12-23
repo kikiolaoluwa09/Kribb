@@ -4,6 +4,7 @@ import { DEAL_STATUSES, type DealStatus, type Kobo, type Uuid } from '../../../c
 import { stageFor, statusView, type NextAction } from '../../../domain/deal/states.js';
 import { mayShowPhone } from '../../../policies/disclosure.js';
 import { defineView } from '../../../policies/serializer.js';
+import { moneyView, toMoney } from '../../../policies/terms-view.js';
 import { schema } from '../../../platform/db/index.js';
 import { subtract, toWire, wireMoney, ZERO } from '../../../platform/money/index.js';
 import { deadline } from '../../../platform/time/index.js';
@@ -39,11 +40,12 @@ export const dealPage = z.object({
   ...dealState.shape, ...headline, home: homeBrief.nullable(),
   location: z.object({ exact: z.boolean(), pin: point.nullable(), address_line: z.string().nullable() }).describe('Approximate for the renter until an inspection is confirmed, and again if it is cancelled or moved'),
   participants: z.array(person), active_bid: bidView.nullable(), bids: z.array(bidView), inspections: z.array(visitView),
-  terms: z.object({ current_version: z.int().nullable(), agreed_version: z.int().nullable(), pay_by: moment.nullable() }), move_in_on: day.nullable(), paused_for_checks: z.boolean().describe('Nothing moves forward until Kribb has finished checking this home'),
+  terms: z.object({ current_version: z.int().nullable(), agreed_version: z.int().nullable(), proposed_version: z.int().nullable().describe('What the renter has proposed and the landlord hasn’t answered'), pay_by: moment.nullable() }),
+  money: moneyView.nullable().describe('The terms in force, once there are any'), move_in_on: day.nullable(), paused_for_checks: z.boolean().describe('Nothing moves forward until Kribb has finished checking this home'),
   priority: z.boolean().optional().describe('For the landlord and agent: this renter has a Priority pass'), created_at: when, closed_at: when.nullable(),
 }).meta({ id: 'Deal' });
 export type DealPage = z.infer<typeof dealPage>;
-const everyone = ['id', 'reference', 'status', 'version', 'stage', 'status_label', 'headline', 'next_action', 'home', 'location', 'participants', 'active_bid', 'bids', 'inspections', 'terms', 'move_in_on', 'paused_for_checks', 'created_at', 'closed_at'] as const satisfies readonly (keyof DealPage)[];
+const everyone = ['id', 'reference', 'status', 'version', 'stage', 'status_label', 'headline', 'next_action', 'home', 'location', 'participants', 'active_bid', 'bids', 'inspections', 'terms', 'money', 'move_in_on', 'paused_for_checks', 'created_at', 'closed_at'] as const satisfies readonly (keyof DealPage)[];
 const pageFor = defineView<DealPage>()({ renter: everyone, landlord: [...everyone, 'priority'], agent: [...everyone, 'priority'] });
 export const dealCard = z.object({ ...dealState.shape, ...headline, home: homeBrief.nullable(), renter: z.object({ id: z.uuid(), first_name: z.string().nullable() }), priority: z.boolean().optional(), paused_for_checks: z.boolean(), last_activity_at: when }).meta({ id: 'DealCard' });
 
@@ -77,11 +79,12 @@ export const toDealPage = async (s: Services, viewer: User, deal: Deal): Promise
   const { ctx, room } = s;
   const { bids, inspections } = schema;
   const status = deal.status as DealStatus;
-  const [homes, exact, approximate, parties, bidRows, visitRows, people, privateMinimum] = await Promise.all([
+  const [homes, exact, approximate, parties, bidRows, visitRows, people, privateMinimum, terms, proposal] = await Promise.all([
     homesOf(ctx, [deal.listingId]), room.exactPlace(deal, viewer.id), ctx.ports.listings.approximateLocation(deal.listingId), room.parties(deal),
     ctx.db.primary.select().from(bids).where(eq(bids.dealId, deal.id)).orderBy(asc(bids.number)), ctx.db.primary.select().from(inspections).where(eq(inspections.dealId, deal.id)).orderBy(asc(inspections.createdAt), asc(inspections.id)),
     ctx.db.primary.select().from(schema.dealParticipants).where(and(eq(schema.dealParticipants.dealId, deal.id), eq(schema.dealParticipants.role, 'renter'))),
     viewer.role === 'landlord' ? ctx.ports.listings.privateMinimumFor(viewer, deal.listingId) : null,
+    deal.currentTermsVersion === null ? null : ctx.ports.terms.get(deal.id, deal.currentTermsVersion), deal.currentTermsVersion === null ? null : ctx.ports.terms.proposal(deal.id),
   ]);
   const phones = mayShowPhone({ isLiveParty: parties.some((x) => x.userId === viewer.id) }, status);
   const [allBids, visits, participants] = await Promise.all([
@@ -94,7 +97,8 @@ export const toDealPage = async (s: Services, viewer: User, deal: Deal): Promise
   return pageFor(viewer.role, {
     ...toDealState(deal), stage: stageFor(status), ...words, next_action: nextAction(deal, viewer, words.next_action, active, visits), home: home ? toHome(home) : null,
     location: { exact: exact !== null, pin: exact ? { lat: exact.lat, lng: exact.lng } : approximate, address_line: exact?.addressLine ?? null },
-    participants, active_bid: active, bids: allBids, inspections: visits, terms: { current_version: deal.currentTermsVersion, agreed_version: deal.agreedTermsVersion, pay_by: deal.payBy ? deadline(deal.payBy) : null },
+    participants, active_bid: active, bids: allBids, inspections: visits, terms: { current_version: deal.currentTermsVersion, agreed_version: deal.agreedTermsVersion, proposed_version: proposal?.version ?? null, pay_by: deal.payBy ? deadline(deal.payBy) : null },
+    money: terms && toMoney(viewer.role, terms, privateMinimum),
     move_in_on: deal.moveInOn, paused_for_checks: deal.heldForReportAt !== null, priority: people[0]?.priority ?? false, created_at: deal.createdAt.toISOString(), closed_at: iso(deal.closedAt),
   });
 };

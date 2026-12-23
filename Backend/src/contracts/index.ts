@@ -90,7 +90,7 @@ export interface DealPort {
 }
 
 // ── 04 terms and fees ────────────────────────────────────────
-export type LineCode = 'annual_rent' | 'agent_commission' | 'renter_service_fee' | 'caution_deposit' | 'landlord_fee';
+export type LineCode = 'annual_rent' | 'agent_commission' | 'renter_service_fee' | 'caution_deposit' | 'landlord_fee' | 'fee_vat';   // fee_vat: added by 04, unused unless Q22 puts VAT on top
 export type Party = 'renter' | 'landlord' | 'agent' | 'kribb';
 export interface TermsLine { code: LineCode; label: string; amount: Kobo; basis: { kind: 'fixed' } | { kind: 'bps'; bps: Bps; of: 'annual_rent' }; payer: Party; recipient: Party; refundable: boolean }
 export interface TermsView { dealId: Uuid; version: number; status: string; lines: TermsLine[]; renterTotal: Kobo; landlordNet: Kobo; agentNet: Kobo; kribbTotal: Kobo; configSnapshot: unknown; agreementDocKey: string | null }
@@ -244,6 +244,19 @@ export interface InspectionForViewer { id: Uuid; dealId: Uuid; status: string; s
 export interface InspectionPort {
   /** For a reminder or a calendar file. Ask when sending: `addressLine` is null unless this person may see it at that moment. Null if they have no part in it. */
   forViewer(inspectionId: Uuid, userId: Uuid): Promise<InspectionForViewer | null>;
+}
+
+// ── Additions by prompt 04 (additive; see docs/handoff.md) ──
+export interface DealPort {
+  /** Everyone in the deal now. An agent whose mandate no longer covers it is left out (E7). */
+  parties(dealId: Uuid, tx?: Tx): Promise<{ userId: Uuid; role: Role }[]>;
+}
+export interface TermsView {
+  proposedBy?: 'system' | 'landlord' | 'renter'; tenancyStart?: string | null; tenancyEnd?: string | null; landlordApprovedAt?: Date | null; renterAgreedAt?: Date | null;
+}
+export interface TermsPort {
+  /** Terms the renter has proposed and the landlord hasn't answered (E25). They bind nobody. */
+  proposal(dealId: Uuid, tx?: Tx): Promise<TermsView | null>;
 }
 
 /** Prompt 01 binds the real one. Until then every call is unauthenticated. */
