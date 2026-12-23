@@ -2,6 +2,41 @@
 
 Newest first. Each prompt adds a section.
 
+## 04. Versioned terms and itemised fees
+
+**Built.** The fee engine, frozen terms versions, landlord approval with the 36-hour hold, renter agreement, changes, declines, renter proposals, the agreement PDF, and each role's view of the money. The code is in `src/modules/terms/`, and the views are in `src/policies/terms-view.ts`.
+
+**Port bound.** `terms`. Accepting a bid now works in the running app. Approval still fails with `PAYOUT_ACCOUNT_REQUIRED` until 05 binds `payoutAccounts`.
+
+**Contracts changed (all additive).** `DealPort.parties`; `TermsPort.proposal`; optional dates and `proposedBy` on `TermsView`; the line code `fee_vat`, which nothing uses unless Q22 puts VAT on top; the events below. `Config.getEntry` also returns the date a value took effect. `GET /v1/deals/{id}` has `money` and `terms.proposed_version`.
+
+**Events emitted.** `terms.version_created`, `terms.pending_approval`, `terms.changed`, `payment.due`. Only the first has an amount, and it never leaves the server.
+
+**Job.** `terms.agreements_waiting`, every 5 minutes, makes any agreement whose job was lost. Normally `terms.version_created` starts it.
+
+**Migration.** `0004_terms.sql` adds two indexes, three checks and the trigger `frozen_terms`. The note in the file says how to undo it.
+
+**Config keys and environment keys added.** None.
+
+**Metrics and alerts.** `kribb_terms_events_total` and `kribb_terms_agreements_waiting`, with rules in `ops/alerts.yml`.
+
+**New gaps.** G-98 to G-105. **G-98 blocks launch.** G-99, G-100 and G-101 need an answer.
+
+### What other prompts need to know
+
+- **05 payments:** read `terms.agreed(dealId)` and charge its `renterTotal`. It is null whenever nothing may be paid, including after a change the renter hasn't agreed to. A proposal doesn't affect it. Pay out `landlordNet`, `agentNet` and `kribbTotal`; they add up to `renterTotal`. A landlord's cost is a negative line. When `pay_by` passes, release the hold: nothing here does.
+- **06 cases:** `terms.get(dealId, version)` returns any version with its `configSnapshot`. Don't show the snapshot to the parties.
+- **07 plans:** `planFor` and `directFeeBps` are asked when each version is made. Never call this module when a plan changes.
+- **10 notifications:** `terms.pending_approval` goes to the landlord once the agreement exists. `payment.due` goes to the renter.
+- **12 console:** warn before setting `fees.commission_cap_bps` below the commission of live mandates (G-104).
+- **Q22:** VAT on top is a change to `extraLines` in `src/open-policies/fee-vat.ts` and nothing else. Use the code `fee_vat`, positive for the renter and negative for the landlord.
+- **App:** `PUT /v1/deals/{id}/terms` needs `If-Match` with the deal's version. `agreement` is null for a few seconds after a version is made; approving or agreeing in that time gives `STATE_CHANGED`.
+
+### Not tested here
+
+- Real payout accounts, payments and plans. Tests stand in for them.
+- The specification wasn't available, only the prompt. `FR-9.6`, `FR-9.9`, `FR-9.10` and `FR-11.2` are matched by topic. **Check them against the specification.**
+
 ## 03. Deal room: mandates, bids and inspections
 
 **Built.** Mandate applications, invitations, offers, extensions and endings; deals, chat with contact details hidden, and a view for each role; offers and counters; free times, visit requests, answers, no-shows, calendar files, the agenda and free times for agents. The code is in `src/modules/deal-room/`.

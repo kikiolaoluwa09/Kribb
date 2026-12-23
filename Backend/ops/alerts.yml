@@ -84,6 +84,22 @@ groups:
         for: 1h
         labels: { severity: ticket }
         annotations: { summary: "Offers are being made but none accepted. Check that terms can be built." }
+  - name: kribb-terms
+    rules:
+      - alert: AgreementsNotMade
+        expr: max(kribb_terms_agreements_waiting) > 0
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "Tenancy agreements are not being made, so landlords can't approve and renters can't pay" }
+      - alert: CommissionAboveCap
+        expr: increase(kribb_terms_events_total{event="refused_commission_cap"}[10m]) > 0
+        labels: { severity: page }
+        annotations: { summary: "Offers can't be accepted: a mandate's commission is above fees.commission_cap_bps (G-104)" }
+      - alert: TermsNeverApproved
+        expr: sum(increase(kribb_terms_events_total{event="created"}[24h])) > 20 and sum(increase(kribb_terms_events_total{event="approved"}[24h])) == 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "Terms are being made but none approved. Check payout accounts and agreements." }
   - name: kribb-service
     rules:
       - alert: ApiErrors
