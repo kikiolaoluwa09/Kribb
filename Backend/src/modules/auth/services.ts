@@ -7,6 +7,7 @@ import { createProfiles } from './profiles.js';
 import { createLimits } from './limits.js';
 import { createOtp } from './otp.js';
 import { createSessions } from './sessions.js';
+import { createStaff } from './staff.js';
 import { createTokens } from './tokens.js';
 
 export const createServices = (ctx: AppContext) => {
@@ -16,7 +17,7 @@ export const createServices = (ctx: AppContext) => {
   const otp = createOtp(ctx, limits);
   const accounts = createAccounts(ctx, sessions);
   return {
-    ctx, limits, tokens, sessions, otp, accounts, keyed: createKeyed(ctx), profiles: createProfiles(ctx, accounts), checks: createChecks(ctx),
+    ctx, limits, tokens, sessions, otp, accounts, keyed: createKeyed(ctx), profiles: createProfiles(ctx, accounts), checks: createChecks(ctx), staff: createStaff(ctx, { tokens, limits }),
     numberChange: createNumberChange(ctx, { otp, accounts, sessions }),
   };
 };

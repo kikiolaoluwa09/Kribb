@@ -9,6 +9,7 @@ import { FakePaymentPartner } from '../../src/adapters/payment-partner/fake.js';
 import { seedReference } from '../../src/platform/db/seed.js';
 import { createDb } from '../../src/platform/db/index.js';
 import type { App } from '../../src/platform/http/app.js';
+import type { Logger } from '../../src/platform/logger/index.js';
 import { FakeStorage } from '../../src/platform/storage/fake.js';
 import { TestClock } from '../clock.js';
 import { createFactories, type Factories } from '../factories/index.js';
@@ -27,7 +28,7 @@ export interface HarnessOptions {
   /** Off for a test that binds the module's real ports itself. */
   bindWorld?: boolean; heartbeatMs?: number;
   /** On for tests of the auth module, which binds the real session port. */
-  realSessions?: boolean; env?: NodeJS.ProcessEnv;
+  realSessions?: boolean; env?: NodeJS.ProcessEnv; logger?: Logger;
 }
 
 /** The whole application on its own database, with a test clock and controllable facts. Call at the top of a file. */
@@ -49,7 +50,7 @@ export const useHarness = (o: HarnessOptions = {}): Harness => {
     h.email = new FakeEmail();
     const modules = o.modules ?? [];
     h.ctx = await createContext(env, modules, {
-      clock: h.clock, storage: h.storage, fakes: { payment: h.partner, sms: h.sms, identity: h.identity, email: h.email, ...o.fakes }, backoffScale: 0.0001, ...(o.heartbeatMs ? { heartbeatMs: o.heartbeatMs } : {}),
+      clock: h.clock, storage: h.storage, ...(o.logger ? { logger: o.logger } : {}), fakes: { payment: h.partner, sms: h.sms, identity: h.identity, email: h.email, ...o.fakes }, backoffScale: 0.0001, ...(o.heartbeatMs ? { heartbeatMs: o.heartbeatMs } : {}),
     });
     h.make = createFactories(h.ctx.db);
     if (o.bindWorld !== false) { h.world.bind(h.ctx); if (!o.realSessions) h.ctx.bindPort('sessions', h.sessions); }

@@ -2,6 +2,7 @@ import type { AppContext, KribbModule } from '../../context.js';
 import { registerAuthRoutes } from './http/auth-routes.js';
 import { registerCheckRoutes } from './http/check-routes.js';
 import { registerMeRoutes } from './http/me-routes.js';
+import { registerStaffRoutes } from './http/staff-routes.js';
 import { registerAuthWebhooks } from './http/webhooks.js';
 import { LICENCE_DOCUMENT } from './checks.js';
 import { PHOTO } from './profiles.js';
@@ -21,6 +22,7 @@ export const authModule: KribbModule = {
     ctx.uploads.registerPurpose(PHOTO, { contentTypes: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 5_242_880, bucket: 'public' });
     ctx.uploads.registerPurpose(LICENCE_DOCUMENT, { contentTypes: ['application/pdf', 'image/jpeg', 'image/png'], maxBytes: 10_485_760, bucket: 'private' });
     ctx.events.on('verification.start_queued', { consumer: 'auth.watch_identity_provider', queue: 'verifications' }, (e) => s.checks.watchProvider(e.payload.check_id));
+    ctx.events.on('staff.password_reset_requested', { consumer: 'auth.staff_reset_email', queue: 'notifications' }, (e) => s.staff.sendReset(e.id, e.payload.staff_id));
     ctx.queues.schedule('lasrera.expiry', '0 7 * * *', () => s.checks.expire());
     ctx.events.on('media.ready', { consumer: 'auth.media_ready', queue: 'verifications' }, async (e) => {
       const { media_id, purpose, status } = e.payload;
@@ -38,6 +40,7 @@ export const authModule: KribbModule = {
     registerAuthRoutes(app, s);
     registerMeRoutes(app, s);
     registerCheckRoutes(app, s);
+    registerStaffRoutes(app, s);
     registerAuthWebhooks(app, s);
   },
 };

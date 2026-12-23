@@ -125,7 +125,7 @@ describe('agent page', () => {
     expect(await photo()).toBe(`https://media.example.com/public/agent_photo/${ask.body.media_id}.jpg`);
     expect((await patch('/v1/me/agent-profile', { photo_media_id: null }, x.token)).body.photo_url).toBeNull();
   });
-  it('[R13][R21] shows dated checks, live homes and rating, and nothing private', async () => {
+  it('[FR-16.4][FR-2.6][R13][R21] shows dated checks, live homes and rating, and nothing private', async () => {
     const agent = await p.person('agent', { email: 'agent@example.com' });
     const owner = await h.make.user('landlord');
     const listingId = await h.make.listing(owner);

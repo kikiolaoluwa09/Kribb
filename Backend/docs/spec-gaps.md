@@ -65,3 +65,21 @@ Each choice moves no money and reveals nothing. "For" names the work that has to
 | G-50 | 4.4 | Nothing says who sets `deal_participants.access_ended_at` when a mandate ends. | The column is honoured on every read and stream event. | Mandates: set it in the transaction that ends the mandate, unless the agent hosted an inspection |
 | G-51 | A9 | Muslim public holidays are announced shortly beforehand, so they can't be seeded. | Fixed-date and Easter holidays are seeded to the end of 2028. | Staff add the rest as announced |
 | G-52 | 7.3 | Columns that point at more than one table (`subject_id`, `entity_id` and similar) can't have a foreign key. | Left without one. | – |
+
+## Found while building sign-in and verification (prompt 01)
+
+| Gap | Spec | Problem | What is built | For |
+|---|---|---|---|---|
+| G-53 | FR-1.5 | Whoever asks for a code is given its challenge ID, so the ID alone doesn't prove a report is genuine: a stranger could ask for a code to your number, then lock you out. | A report acts only if that challenge led to a sign-in or number change in the last 7 days, or if the caller also sends the code from the message. The answer is the same either way. A code sent to a *new* number gives its holder no say over the account. | App: send `code` from the message link when it is there |
+| G-54 | 10.4 | The identity provider's callback signature covers only the time and our partner ID, not the body. Public sources disagree about result code 1210. | The callback is only a nudge: the worker asks the provider for the result over its own connection. Only codes 0810 and 0820 approve; any code not on the list is a refusal. **Confirm both in the provider's sandbox before launch.** | Launch |
+| G-55 | 10.4 | The SMS provider's delivery reports carry no signing time, and its public documents don't settle the report's field names, status words or which secret signs it. | Reports older than 24 hours by their send time are refused. The only effect of a report is to offer a voice call. **Confirm the fields in a sandbox before launch.** | Launch |
+| G-56 | 8.3 | Some behaviour has no endpoint: the licence upload link, one check with its document, and resetting a lost authenticator. | Added, marked implied: `POST /v1/verifications/lasrera/document-url`, `GET /v1/ops/verifications/{id}`, `POST /v1/ops/auth/totp-resets` and `/{id}/approve`. | – |
+| G-57 | F2 | Nothing says what happens if someone changes their name after an identity check. | Names are fixed while the check is in force, because payouts are matched against them. | Support: a legal name change needs a process |
+| G-58 | 7.3 | Landlords set an inspection gap too, but the only column for it is on `agent_profiles`. | A landlord gets a row there that is never shown. | Inspections: read the gap from there for both |
+| G-59 | 8.3 | A number change with no identity check on file goes to `manual_review`, but no endpoint decides it. | It stays there, nothing changes, and `security.case_needed` (`number_change_review`) is emitted. The person can start again. | Cases or staff console: decide it |
+| G-60 | F1 | A selfie match can fail because the new number already has an account. | The person is told only that it failed, with no reason. The reason is kept in `number_changes`. | – |
+| G-61 | F2 | The document may show a different name from the profile. | Every part of the profile's first and last name must be on the document, in any order. Otherwise `name_mismatch`. The legal name is compared and dropped. | – |
+| G-62 | F2 | No limit is given on identity checks, which cost money. | Five a day for one person, then `RATE_LIMITED`. | – |
+| G-63 | 9.4 | A lost-authenticator reset would let anyone who knows the password enrol their own phone first. | Approval clears the password too, and emails a reset link. The two admins must differ, neither may be the subject, and a request lapses after 24 hours. | – |
+| G-64 | 9.1 | It isn't said how long old refresh tokens are remembered. | The last 200 for each session. An older one is refused but raises no alert. | – |
+| G-65 | R10 | An agent could put a phone number or link in "About". | Refused as `VALIDATION_FAILED`. | – |

@@ -26,7 +26,7 @@ const upToSelfie = async (phone = newPhone()) => {
 const status = async (x: Person) => (await changes(x.id)).at(-1)!.status;
 
 describe('changing number', () => {
-  it('[E19] a matched selfie moves the number, ends every session, freezes payouts for 48 hours and warns the old number', async () => {
+  it('[E19][FR-1.6] a matched selfie moves the number, ends every session, freezes payouts for 48 hours and warns the old number', async () => {
     const s = await upToSelfie();
     expect(s.confirmed.body).toEqual({ status: 'selfie_pending', provider_session_token: `session_${s.ref}` });
     expect(h.identity.selfieMatches.at(-1)).toEqual({ ref: s.ref, originalRef: s.original });

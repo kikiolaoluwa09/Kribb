@@ -19,6 +19,34 @@ groups:
         for: 5m
         labels: { severity: page }
         annotations: { summary: "More than 20% of payment partner calls fail" }
+  - name: kribb-accounts
+    rules:
+      - alert: RefreshTokenReuse
+        expr: sum by (event) (increase(kribb_auth_events_total{event=~"refresh_reused|staff_refresh_reused"}[15m])) > 10
+        labels: { severity: page }
+        annotations: { summary: "Many old refresh tokens are being replayed: stolen tokens, or a client bug" }
+      - alert: SignInPausesSpike
+        expr: sum(increase(kribb_auth_events_total{event="sign_in_paused"}[15m])) > 50
+        labels: { severity: ticket }
+        annotations: { summary: "Many numbers are being paused: someone may be guessing codes" }
+      - alert: StaffSignInAttack
+        expr: sum(increase(kribb_auth_events_total{event=~"staff_password_paused|staff_totp_paused"}[15m])) > 2
+        labels: { severity: page }
+        annotations: { summary: "Staff accounts are being paused after wrong passwords or codes" }
+      - alert: StaffAuthenticatorReset
+        expr: increase(kribb_auth_events_total{event="staff_totp_reset"}[10m]) > 0
+        labels: { severity: ticket }
+        annotations: { summary: "A staff authenticator was reset. Check that it was expected." }
+      - alert: CodesNotSending
+        expr: sum(increase(kribb_auth_events_total{event="code_send_failed"}[10m])) / sum(increase(kribb_auth_events_total{event=~"code_sent|code_send_failed"}[10m])) > 0.2
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "More than 20% of sign-in codes fail to send" }
+      - alert: IdentityProviderFailing
+        expr: sum(rate(kribb_provider_calls_total{provider="identity",result!="ok"}[10m])) / sum(rate(kribb_provider_calls_total{provider="identity"}[10m])) > 0.2
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { summary: "More than 20% of identity provider calls fail. Checks are queued." }
   - name: kribb-service
     rules:
       - alert: ApiErrors
