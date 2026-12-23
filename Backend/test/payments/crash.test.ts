@@ -1,28 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { expect, it, onTestFinished } from 'vitest';
-import type { Tx } from '../../src/contracts/index.js';
+import { expect, it } from 'vitest';
+import { Crash, crashMachine } from '../helpers/crash.js';
 import { usePayments, type PaidRoom } from '../helpers/payments.js';
 
 const m = usePayments();
 const { h, p } = m;
 
-class Crash extends Error { override name = 'Crash'; }
-const MOVING = ['createCollection', 'release', 'payout', 'refund', 'takeBack'] as const;
-/** Stops the process right after its nth commit or its nth call that moved money. */
-const machine = () => {
-  let [steps, at] = [0, 0];
-  const step = () => { if (++steps === at) throw new Crash(); };
-  const db = h.ctx.db as { tx: typeof h.ctx.db.tx };
-  const tx = db.tx;
-  db.tx = async <T>(work: (t: Tx) => Promise<T>) => { const r = await tx.call(h.ctx.db, work); step(); return r as T; };
-  for (const name of MOVING) {
-    const call = h.partner[name].bind(h.partner) as (...a: unknown[]) => Promise<unknown>;
-    Object.assign(h.partner, { [name]: async (...a: unknown[]) => { const r = await call(...a); step(); return r; } });
-  }
-  onTestFinished(() => { db.tx = tx; for (const name of MOVING) Reflect.deleteProperty(h.partner, name); });
-  return { arm: (n: number) => { [steps, at] = [0, n]; }, count: () => steps, fired: () => at > 0 && steps >= at };
-};
-
+const machine = () => crashMachine(h);
 /** The partner sends a webhook again until it gets a 200. */
 const deliver = async () => {
   for (const w of h.partner.takeDeliveries()) for (let i = 0; (await p.webhook('/webhooks/payments', w)).statusCode !== 200; i++) if (i > 5) throw new Error('never accepted');
