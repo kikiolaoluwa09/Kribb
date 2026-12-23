@@ -79,7 +79,7 @@ export const createStore = (ctx: AppContext) => {
     const reason = o.reason ?? null;
     await ctx.audit(tx, { actor: o.actor, action: `listing.${to}`, entity: { type: 'listing', id: row.id }, before: { status: from }, after: { status: to, version: next.version }, ...(reason || o.note ? { reason: [reason, o.note].filter(Boolean).join(': ') } : {}), ...(o.evidence ? { evidence: o.evidence } : {}) });
     await ctx.emit(tx, { type: 'listing.status_changed', aggregate: 'listing', aggregateId: row.id, audience: audienceOf(next), payload: { listing_id: row.id, from, to, reason } });
-    ctx.telemetry.listingTransitions.inc({ to, reason: reason ?? 'none' });
+    ctx.telemetry.listingTransitions.inc({ to, reason: !reason ? 'none' : reason.includes(',') ? 'several' : reason });
     return next;
   };
 

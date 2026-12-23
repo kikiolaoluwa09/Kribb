@@ -83,3 +83,24 @@ Each choice moves no money and reveals nothing. "For" names the work that has to
 | G-63 | 9.4 | A lost-authenticator reset would let anyone who knows the password enrol their own phone first. | Approval clears the password too, and emails a reset link. The two admins must differ, neither may be the subject, and a request lapses after 24 hours. | – |
 | G-64 | 9.1 | It isn't said how long old refresh tokens are remembered. | The last 200 for each session. An older one is refused but raises no alert. | – |
 | G-65 | R10 | An agent could put a phone number or link in "About". | Refused as `VALIDATION_FAILED`. | – |
+
+## Found while building listings and discovery (prompt 02)
+
+| Gap | Spec | Problem | What is built | For |
+|---|---|---|---|---|
+| G-66 | FR-3.1 | The feature catalogue is named but not listed. | 20 codes in `listing.features`, served by `/v1/config`. | Product: confirm the list |
+| G-67 | R10 | Street search could give a home away: searching "1 Admiralty Way", "2 Admiralty Way" would find its number. | Only the words of the street and estate are searchable. Numbers and unit names are dropped, and a title or description that repeats the address is refused. | – |
+| G-68 | FR-4.6 | It isn't said whether a held home counts against the live limit. | It does, along with one that is unavailable, because it comes back live if the deal falls through. | Plans |
+| G-69 | FR-4.6 | Nothing says what happens if a listing is approved when the plan is full. | It is approved but paused with reason `plan_limit`. Its early access starts when it first goes live. | – |
+| G-70 | 4.3 | Agency owners act on their team's listings, but sharing arrives with team seats. | Only the agent named in the mandate has access. | Plans (07) |
+| G-71 | E21 | A home reported while held has no allowed transition, and moving it would break its deal. | The status stays, `pause_reason` becomes `report`, and `listing.status_changed` is emitted with the same status and reason `report`. When the hold ends the home is paused, not live. Approving it clears the report. | Deals (03): treat that event as a report |
+| G-72 | FR-5.4 | It isn't said what happens to boosted homes beyond the 1 in 5. | They stay where the sort puts them, with `sponsored: false`, because paying gained them nothing. A search with one result never shows it as sponsored. Similar homes, picks and the map carry no paid placement. | Plans (07): say so when selling a boost |
+| G-73 | FR-4.2 | Only rent, address and documents are named as sending a live listing back for review. | Moving the pin or area counts as the address. Title, rooms, deposit and showing mode don't, and are kept as a new version. Rent and address can't change while a home is held. | – |
+| G-74 | 8.3 | Some behaviour has no endpoint. | Added, marked implied: `GET /v1/ops/listings/{id}`, `POST /v1/ops/listings/{id}/dismiss-reports`, `GET /v1/search/recent`. | Console, app |
+| G-75 | FR-3.2 | Nothing says how the server learns that a photo or document has been sent. | Naming it does it: a photo in `media/order`, a document in `documents`. A video reports itself. At most 30 photos. | App |
+| G-76 | FR-3.5 | A listing can lose a check while it is live, for example when an identity check lapses. | The label and the search filter drop it at once. The listing stays live. | Operations: decide if it should pause |
+| G-77 | FR-8.x | A live listing shown by an agent can outlive the mandate. | It stays live, without the agent or their commission. | Mandates (03) |
+| G-78 | FR-6.1 | "Nearby" places measured from the home would help find it. | Measured from the public pin and rounded to 50 m. | – |
+| G-79 | FR-5.6 | A saved home that is paused may have edits nobody has reviewed. | Saved homes are shown from the published version. | – |
+| G-80 | FR-4.4 | "Views" and "enquiries" aren't defined. | One view a day for each renter, counted under a one-way code. A deal's first question or visit request is one enquiry, and its first offer one offer. | – |
+| G-81 | FR-5.7 | Daily alerts could make a pass holder miss the head start they paid for. | During early access they are told at once, whichever mode they chose, and not again later. | Notifications (10) |
