@@ -46,6 +46,8 @@ export interface KribbModule {
   adapters?(d: { env: Env; clock: Clock; storage: ObjectStorage }): Partial<Adapters>;
   /** Bind ports, subscribe to events, add jobs, register upload purposes. Runs in both processes. */
   register(ctx: AppContext): void | Promise<void>;
+  /** Worker process only, before any job runs. A failure is logged and doesn't stop the worker. */
+  startWorker?(ctx: AppContext): Promise<void>;
   /** API process only. */
   routes?(app: App, ctx: AppContext): void | Promise<void>;
 }
