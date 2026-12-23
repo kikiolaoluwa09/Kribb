@@ -2,14 +2,14 @@ import type { DealStatus, Role, StaffRole } from '../../contracts/index.js';
 import { HOLDING_MONEY } from './states.js';
 
 export const DEAL_EVENTS = [
-  'question_asked', 'inspection_requested', 'offer_made', 'proceed', 'pass', 'withdraw', 'bid_accepted', 'landlord_approved', 'landlord_declined',
+  'question_asked', 'inspection_requested', 'offer_made', 'lead_contacted', 'proceed', 'pass', 'withdraw', 'bid_accepted', 'landlord_approved', 'landlord_declined',
   'landlord_changed', 'terms_changed', 'renter_declined_version', 'payment_started', 'pay_by_passed', 'payment_confirmed', 'payment_failed',
   'payment_returned', 'payment_unpaid', 'move_in_date_reached', 'case_raised', 'cancellation_requested', 'second_confirmation', 'move_in_overdue',
   'cancellation_agreed', 'case_decided_refund', 'case_decided_release', 'transfers_instructed', 'all_payouts_paid', 'payout_failed',
   'refund_completed', 'ledger_mismatch', 'cancellation_not_upheld', 'listing_closed', 'exception_resolved',
 ] as const;
 export type DealEvent = (typeof DEAL_EVENTS)[number];
-export const OPENING_EVENTS: ReadonlySet<DealEvent> = new Set<DealEvent>(['question_asked', 'inspection_requested', 'offer_made']);
+export const OPENING_EVENTS: ReadonlySet<DealEvent> = new Set<DealEvent>(['question_asked', 'inspection_requested', 'offer_made', 'lead_contacted']);
 
 export type GuardName =
   | 'listing_visible' | 'offer_allowed' | 'inspection_completed' | 'bid_acceptable' | 'payout_account_ready' | 'listing_free' | 'not_reported'
@@ -32,6 +32,8 @@ const deciders = ['case_reviewer', 'case_lead'] as const;
 /** 6.4, with the added rows T29 to T33. The first row whose from, event and time guard fit is used. */
 export const TRANSITIONS: readonly Transition[] = [
   { id: 'T1', from: 'none', events: ['question_asked', 'inspection_requested', 'offer_made'], to: 'INQUIRY', by: ['renter'], guards: ['listing_visible'] },
+  /** T1 for DealPort.openFromLead: the appointed agent writes first to a renter who agreed to be contacted (08). */
+  { id: 'T1', from: 'none', events: ['lead_contacted'], to: 'INQUIRY', by: ['agent'], guards: ['listing_visible'] },
   { id: 'T2', from: ['INQUIRY'], events: ['offer_made'], to: 'NEGOTIATING', by: ['renter'], guards: ['offer_allowed'] },
   { id: 'T3', from: ['INQUIRY'], events: ['proceed'], to: 'NEGOTIATING', by: ['renter'], guards: ['inspection_completed'] },
   { id: 'T4', from: ['INQUIRY', 'NEGOTIATING'], events: ['pass', 'withdraw'], to: 'CLOSED_PASSED', by: ['renter'] },

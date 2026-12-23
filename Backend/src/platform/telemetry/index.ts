@@ -35,6 +35,14 @@ export const createTelemetry = (opts: { sentryDsn?: string | undefined; environm
     dealTransitions: new Counter({ name: 'kribb_deal_transitions_total', help: 'Deal state changes', labelNames: ['event', 'to'], registers }),
     auth: new Counter({ name: 'kribb_auth_events_total', help: 'Sign-in and account security events', labelNames: ['event'], registers }),
     verifications: new Counter({ name: 'kribb_verifications_total', help: 'Check results', labelNames: ['kind', 'status'], registers }),
+    listingTransitions: new Counter({ name: 'kribb_listing_transitions_total', help: 'Listing state changes', labelNames: ['to', 'reason'], registers }),
+    listingReports: new Counter({ name: 'kribb_listing_reports_total', help: 'Listings reported by renters', labelNames: ['reason'], registers }),
+    listingReviewsOverdue: new Gauge({ name: 'kribb_listing_reviews_overdue', help: 'Listings waiting for review past their target', registers }),
+    mandates: new Counter({ name: 'kribb_mandate_events_total', help: 'Mandate applications, offers and endings', labelNames: ['event'], registers }),
+    bids: new Counter({ name: 'kribb_bid_events_total', help: 'Offers and counters by what happened to them', labelNames: ['event', 'side'], registers }),
+    inspections: new Counter({ name: 'kribb_inspection_events_total', help: 'Inspections by what happened to them', labelNames: ['event'], registers }),
+    maskedMessages: new Counter({ name: 'kribb_masked_messages_total', help: 'Chat messages with contact or bank details hidden', registers }),
+    media: new Counter({ name: 'kribb_media_total', help: 'Listing photos, videos and documents by result', labelNames: ['kind', 'result'], registers }),
     captureError: (error: unknown, tags: Record<string, string> = {}): void => { Sentry.captureException(error, { tags }); },
   };
 };

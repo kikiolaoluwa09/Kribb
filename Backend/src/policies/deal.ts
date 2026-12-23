@@ -7,6 +7,12 @@ export const dealPolicies = {
   'inspection.respond': { cells: { landlord: { basis: 'Own', when: 'no_agent' }, agent: 'Mand', agency_owner: 'Mand' } },
   'offer.make': { cells: { renter: 'Party' } },
   'counter.make': { cells: { landlord: 'Party', agent: 'Party', agency_owner: 'Party' } },
+  /** The renter's half of accepting a price (10.x). Not a row of 4.3, which only says who may accept for the landlord. */
+  'counter.accept': { cells: { renter: 'Party' }, money: true, derived: true, denied: { agent: 'ONLY_LANDLORD_ACCEPTS', agency_owner: 'ONLY_LANDLORD_ACCEPTS' } },
+  /** Ask, reply, cancel a visit or report a no-show: anything either side may do in the room. */
+  'deal.take_part': { cells: bothSides, derived: true },
+  /** Go on with the home, or pass on it. */
+  'deal.decide': { cells: { renter: 'Party' }, derived: true },
   // R12: an agent never accepts, whatever route asks.
   'terms.accept': { cells: { landlord: 'Party' }, money: true, denied: { agent: 'ONLY_LANDLORD_ACCEPTS', agency_owner: 'ONLY_LANDLORD_ACCEPTS' } },
   'terms.agree_and_pay': { cells: { renter: 'Party' }, money: true },

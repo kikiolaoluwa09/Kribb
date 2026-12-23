@@ -34,12 +34,34 @@ export const CONFIG_KEYS = {
   'money.maker_checker_threshold_kobo': amount,
   'payout.security_wait_hours': count,
   'listing.min_photos': count,
+  'listing.max_photos': count,
+  /** Metres to look around for homes like this one, and how far apart the rents may be. */
+  'listing.similar': z.strictObject({ radius_m: z.int().min(500).max(50_000), rent_spread_bps: z.int().min(0).max(10_000) }),
+  'listing.max_saved_searches': count,
   'listing.early_access_hours': count,
   'listing.nudge_days': count,
   'listing.stale_days': count,
   'listing.pause_days': count,
+  /** Hours to review a listing. `fast` is for landlords whose plan includes it (A19). */
+  'listing.review_hours': z.strictObject({ standard: count, fast: count }),
+  /** How far the public pin sits from the real one, in metres. */
+  'listing.public_pin_offset_m': z.strictObject({ min: z.int().min(100), max: z.int().max(1_000) }).refine((v) => v.min < v.max, 'min must be below max'),
+  'listing.features': z.array(z.strictObject({ code: z.string().regex(/^[a-z0-9_]{2,40}$/), label: z.string().min(2).max(60) })),
   'mandate.offer_hours': count,
   'mandate.default_months': count,
+  'mandate.max_months': z.int().min(1).max(60),
+  /** Days before a mandate ends that both sides are told. */
+  'mandate.expiry_notice_days': count,
+  /** Days a chat stays readable after a deal closes without payment. */
+  'deal.chat_days_after_close': count,
+  /** Days from today that an offer's move-in date may fall on. */
+  'bid.move_in_days': z.strictObject({ min: count, max: count }).refine((v) => v.min <= v.max, 'min must not be above max'),
+  'bid.remind_hours': count,
+  'inspection.rules': z.strictObject({
+    grid_minutes: z.int().min(5).max(60), duration_minutes: z.int().min(15).max(240), min_notice_minutes: count, max_days_ahead: z.int().min(1).max(90),
+    /** For a request made too late for 18:00 the day before (A18). */
+    late_reply_minutes: z.int().min(5), complete_after_minutes: count, max_suggestions: z.int().min(1).max(10),
+  }),
   'boost.credits': z.array(z.strictObject({ days: count, credits: count })),
   'boost.max_sponsored_ratio': z.strictObject({ sponsored: count, of: count }),
   'vat.rate_bps': rate,

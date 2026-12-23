@@ -75,6 +75,17 @@ export const createAccounts = (ctx: AppContext, sessions: Sessions) => {
       const [user, rows] = await Promise.all([byId(id), checks.all({ type: 'user', id })]);
       return user && rows.some((r) => r.kind === 'identity' && inForce(r, ctx.clock.now())) ? `${user.firstName} ${user.lastName}` : null;
     },
+    async preferences(id) {
+      const [row] = await ctx.db.primary.select().from(schema.renterProfiles).where(eq(schema.renterProfiles.userId, id));
+      return row ? { areaIds: row.areas.filter(Boolean), budgetMin: row.budgetMin, budgetMax: row.budgetMax, bedrooms: row.bedrooms ?? [] } : null;
+    },
+    async inspectionHours(id, tx) {
+      const db = ctx.db.on(tx);
+      const rows = await db.select().from(schema.inspectionHours).where(eq(schema.inspectionHours.userId, id)).orderBy(schema.inspectionHours.weekday);
+      const [profile] = await db.select({ gap: schema.agentProfiles.inspectionGapMin }).from(schema.agentProfiles).where(eq(schema.agentProfiles.userId, id));
+      return { gapMinutes: profile?.gap ?? 30, hours: rows.map((r) => ({ weekday: r.weekday, opens: r.opens!.slice(0, 5), closes: r.closes!.slice(0, 5) })) };
+    },
+    agentAreas: async (id) => (await ctx.db.primary.select({ id: schema.agentAreas.areaId }).from(schema.agentAreas).where(eq(schema.agentAreas.agentId, id))).map((a) => a.id),
     async lockSignIn(id, reason, tx) {
       const work = (t: Tx) => lock(t, id, reason, { type: 'system', job: 'identity.lock' });
       await (tx ? work(tx) : ctx.db.tx(work));

@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
-import type { Actor, DealStatus, Ports, Tx, Uuid } from '../../contracts/index.js';
+import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import type { Actor, DealStatus, DealView, Ports, Tx, Uuid } from '../../contracts/index.js';
 import type { Audit } from '../../platform/audit/index.js';
 import type { Config } from '../../platform/config/index.js';
 import { q, schema } from '../../platform/db/index.js';
@@ -124,13 +124,24 @@ export const createTransitionDeal = (d: DealMachineDeps): TransitionDeal => asyn
   return result;
 };
 
+type Patch = Partial<Pick<DealView, 'currentTermsVersion' | 'agreedTermsVersion' | 'payBy' | 'moveInOn' | 'renterConfirmedAt' | 'landlordConfirmedAt' | 'heldForReportAt' | 'agentId'>>;
+const PATCHABLE: readonly (keyof Patch)[] = ['currentTermsVersion', 'agreedTermsVersion', 'payBy', 'moveInOn', 'renterConfirmedAt', 'landlordConfirmedAt', 'heldForReportAt', 'agentId'];
+/** Writes the fields that aren't the state. Anything else, `status` above all, is dropped even if a caller forces it past the types. */
+export const patchDeal = async (tx: Tx, dealId: Uuid, fields: Patch): Promise<void> => {
+  const set = Object.fromEntries(PATCHABLE.filter((k) => fields[k] !== undefined).map((k) => [k, fields[k]]));
+  if (Object.keys(set).length > 0) await q(tx).update(deals).set({ ...set, version: sql`${deals.version} + 1` }).where(eq(deals.id, dealId));
+};
+
 const openingFacts = async (d: DealMachineDeps, tx: Tx, id: Uuid, actor: Actor, context: TransitionContext): Promise<DealFacts> => {
   const listing = context.listingId ? await d.ports.listings.getForDeal(context.listingId, tx) : null;
   if (!listing || actor.type !== 'user') throw fail('NOT_FOUND');
   const agentId = (await d.ports.mandates.active(listing.id, tx))?.agentId ?? null;
-  if (actor.id === listing.ownerId || actor.id === agentId) throw fail('ROLE_NOT_ALLOWED'); // nobody deals with themselves
+  const lead = actor.role === 'agent' && context.renterId !== undefined;
+  const renterId = lead ? context.renterId! : actor.id;
+  if (lead && actor.id !== agentId) throw fail('MANDATE_SCOPE');
+  if (renterId === listing.ownerId || renterId === agentId) throw fail('ROLE_NOT_ALLOWED'); // nobody deals with themselves
   return {
-    id, listingId: listing.id, renterId: actor.id, landlordId: listing.ownerId, agentId, currentTermsVersion: null, agreedTermsVersion: null,
+    id, listingId: listing.id, renterId, landlordId: listing.ownerId, agentId, currentTermsVersion: null, agreedTermsVersion: null,
     payBy: null, moveInOn: null, renterConfirmedAt: null, landlordConfirmedAt: null, heldForReportAt: null,
   };
 };

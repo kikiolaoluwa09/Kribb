@@ -30,7 +30,7 @@ const probe: KribbModule = {
       schema: { body: z.strictObject({ name: z.string().max(40) }), response: { 201: z.object({ id: z.uuid(), name: z.string() }) } },
     }, (req, reply) => idempotent(ctx.idempotency, req, reply, async (tx) => {
       const id = newId();
-      await q(tx).insert(schema.savedSearches).values({ id, userId: actorOf(req).id, name: req.body.name, criteria: {}, alertMode: 'off' });
+      await q(tx).insert(schema.savedSearches).values({ id, userId: actorOf(req).id, name: req.body.name, criteria: {}, alertMode: 'daily' });
       return { status: 201, body: { id, name: req.body.name } };
     }));
     app.patch('/v1/probe/searches/:id', { config: { access: renter }, schema: { params: uuidParam, body: z.strictObject({ name: z.string() }), response: { 200: z.object({ ok: z.boolean() }) } } }, async (req) => {
@@ -199,7 +199,7 @@ describe('system endpoints', () => {
   });
   it('GET /v1/config shows public settings and hides disabled plans (G-28)', async () => {
     const r = await get('/v1/config');
-    expect(r.json()).toEqual({ flags: {}, prices: [], limits: { min_photos: 5, offer_floor_bps: 7500, pay_by_hours: 36, early_access_hours: 24 }, terms_versions: { terms: '2026-01', privacy: '2026-01' }, min_app_version: '1.0.0', system: { status: 'ok', until: null }, degraded_features: [] });
+    expect(r.json()).toEqual({ flags: {}, prices: [], limits: { min_photos: 5, offer_floor_bps: 7500, pay_by_hours: 36, early_access_hours: 24 }, listing_features: expect.arrayContaining([{ code: 'parking', label: 'Parking' }]), terms_versions: { terms: '2026-01', privacy: '2026-01' }, min_app_version: '1.0.0', system: { status: 'ok', until: null }, degraded_features: [] });
     await h.ctx.db.primary.insert(schema.configValues).values({ key: 'plans.catalogue', value: [{ code: 'test_plan', family: 'landlord', enabled: true, prices: [{ length_days: 30, amount: 100_000 }], limits: { live_listings: null, boosts_per_30d: 1, refresh_slots: 0, seats: 0 } }], effectiveFrom: h.clock.now(), setBy: BOOTSTRAP, approvedBy: BOOTSTRAP });
     await h.ctx.config.refresh();
     expect((await get('/v1/config')).json<{ prices: unknown }>().prices).toEqual([{ product: 'test_plan', family: 'landlord', options: [{ length_days: 30, price: { amount: 100_000, currency: 'NGN', display: '₦1,000' } }], limits: { live_listings: null, boosts_per_30d: 1, refresh_slots: 0, seats: 0 } }]);
