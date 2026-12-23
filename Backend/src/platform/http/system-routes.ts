@@ -13,6 +13,7 @@ const publicConfig = z.object({
   flags: z.record(z.string(), z.boolean()),
   prices: z.array(z.object({ product: z.string(), family: z.string(), options: z.array(z.object({ length_days: z.int(), price: wireMoney })), limits: z.record(z.string(), z.int().nullable()) })),
   limits: z.object({ min_photos: z.int(), offer_floor_bps: z.int(), pay_by_hours: z.int(), early_access_hours: z.int() }),
+  listing_features: z.array(z.object({ code: z.string(), label: z.string() })),
   terms_versions: z.object({ terms: z.string(), privacy: z.string() }),
   min_app_version: z.string(),
   system: z.object({ status: systemStatus, until: z.iso.datetime().nullable() }),
@@ -42,15 +43,15 @@ export const registerSystemRoutes = (app: App, ctx: AppContext): void => {
   app.get('/v1/config', { config: { access: 'public' }, schema: { response: { 200: publicConfig } } }, async () => {
     const now = ctx.clock.now();
     const get = <K extends Parameters<typeof ctx.config.getConfig>[0]>(key: K) => ctx.config.getConfig(key, now);
-    const [flags, plans, min_photos, offer_floor_bps, pay_by_hours, early_access_hours, terms_versions, min_app_version, system] = await Promise.all([
+    const [flags, plans, min_photos, offer_floor_bps, pay_by_hours, early_access_hours, terms_versions, min_app_version, listing_features, system] = await Promise.all([
       get('app.flags'), get('plans.catalogue'), get('listing.min_photos'), get('deal.offer_floor_bps'), get('deal.pay_by_hours'),
-      get('listing.early_access_hours'), get('app.legal_versions'), get('app.min_version'), ctx.systemState(),
+      get('listing.early_access_hours'), get('app.legal_versions'), get('app.min_version'), get('listing.features'), ctx.systemState(),
     ]);
     return {
       flags,
       prices: plans.filter((p) => p.enabled).map((p) => ({ product: p.code, family: p.family, options: (p.prices ?? []).map((o) => ({ length_days: o.length_days, price: toWire(o.amount) })), limits: { ...p.limits } })),
       limits: { min_photos, offer_floor_bps, pay_by_hours, early_access_hours },
-      terms_versions, min_app_version,
+      listing_features, terms_versions, min_app_version,
       system: { status: system.status, until: system.until?.toISOString() ?? null },
       degraded_features: (Object.keys(FEATURES) as (keyof typeof FEATURES)[]).filter((n) => ctx.adapterRegistry.breaker(n).isOpen()).map((n) => FEATURES[n]),
     };

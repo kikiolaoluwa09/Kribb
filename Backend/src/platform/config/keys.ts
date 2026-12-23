@@ -34,10 +34,19 @@ export const CONFIG_KEYS = {
   'money.maker_checker_threshold_kobo': amount,
   'payout.security_wait_hours': count,
   'listing.min_photos': count,
+  'listing.max_photos': count,
+  /** Metres to look around for homes like this one, and how far apart the rents may be. */
+  'listing.similar': z.strictObject({ radius_m: z.int().min(500).max(50_000), rent_spread_bps: z.int().min(0).max(10_000) }),
+  'listing.max_saved_searches': count,
   'listing.early_access_hours': count,
   'listing.nudge_days': count,
   'listing.stale_days': count,
   'listing.pause_days': count,
+  /** Hours to review a listing. `fast` is for landlords whose plan includes it (A19). */
+  'listing.review_hours': z.strictObject({ standard: count, fast: count }),
+  /** How far the public pin sits from the real one, in metres. */
+  'listing.public_pin_offset_m': z.strictObject({ min: z.int().min(100), max: z.int().max(1_000) }).refine((v) => v.min < v.max, 'min must be below max'),
+  'listing.features': z.array(z.strictObject({ code: z.string().regex(/^[a-z0-9_]{2,40}$/), label: z.string().min(2).max(60) })),
   'mandate.offer_hours': count,
   'mandate.default_months': count,
   'boost.credits': z.array(z.strictObject({ days: count, credits: count })),

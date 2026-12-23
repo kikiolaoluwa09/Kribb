@@ -87,10 +87,10 @@
     "R20",
     "R21"
   ],
+  "02-listings-discovery": ["E15", "E21", "E26", "FR-2.5", "FR-3.1", "FR-3.2", "FR-3.3", "FR-3.4", "FR-3.5", "FR-3.6", "FR-4.1", "FR-4.2", "FR-4.3", "FR-4.4", "FR-4.5", "FR-4.6", "FR-4.7", "FR-5.1", "FR-5.2", "FR-5.3", "FR-5.4", "FR-5.5", "FR-5.6", "FR-5.7", "FR-6.1", "FR-6.2", "FR-6.3", "FR-6.4", "FR-7.1", "FR-7.2", "R9", "R10", "R18", "R26"],
   "later": {
     "E1": "tables and config only; the payments prompt tests the behaviour",
     "E25": "G-11: renter proposals are an endpoint of the terms prompt",
-    "FR-5.1": "G-21: core.recent_searches exists; the discovery prompt uses it",
     "FR-14.5": "G-34, G-39: decision reviews belong to the cases prompt",
     "FR-21.1": "G-21: ops.support_messages exists; the support prompt uses it",
     "R17": "G-27: payout.security_wait_hours exists; the payouts prompt applies it"

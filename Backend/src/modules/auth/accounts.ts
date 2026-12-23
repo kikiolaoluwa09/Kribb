@@ -75,6 +75,10 @@ export const createAccounts = (ctx: AppContext, sessions: Sessions) => {
       const [user, rows] = await Promise.all([byId(id), checks.all({ type: 'user', id })]);
       return user && rows.some((r) => r.kind === 'identity' && inForce(r, ctx.clock.now())) ? `${user.firstName} ${user.lastName}` : null;
     },
+    async preferences(id) {
+      const [row] = await ctx.db.primary.select().from(schema.renterProfiles).where(eq(schema.renterProfiles.userId, id));
+      return row ? { areaIds: row.areas.filter(Boolean), budgetMin: row.budgetMin, budgetMax: row.budgetMax, bedrooms: row.bedrooms ?? [] } : null;
+    },
     async lockSignIn(id, reason, tx) {
       const work = (t: Tx) => lock(t, id, reason, { type: 'system', job: 'identity.lock' });
       await (tx ? work(tx) : ctx.db.tx(work));

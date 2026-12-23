@@ -10,5 +10,10 @@ export const listingPolicies = {
   'listing.edit_content': { cells: { landlord: 'Own', agent: { basis: 'Mand', when: 'in_scope' }, agency_owner: 'Mand' } },
   'listing.view_private_minimum': { cells: { landlord: 'Own' } },
   'listing.change_availability': { cells: { landlord: 'Own' } }, // pause, resume, delete
+  /** The owner's side of a listing: the full record, its statistics and its edit log. */
+  'listing.manage': { cells: { landlord: 'Own', agent: 'Mand', agency_owner: 'Mand' }, derived: true },
+  'listing.confirm_availability': { cells: { landlord: 'Own', agent: 'Mand', agency_owner: 'Mand' }, derived: true }, // 8.3
+  /** Opening one to review it shows the address and the documents' checks, so it is audited. */
+  'listing.view_for_review': { cells: { listing_reviewer: 'Y' }, record: true, derived: true },
   'listing.review': { cells: { listing_reviewer: 'Y' } },
 } as const satisfies Record<string, Row>;

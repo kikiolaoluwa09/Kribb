@@ -51,6 +51,22 @@ export const EVENTS = {
   'verification.start_queued': define({ check_id: id }),
   'verification.ready_to_start': define({ check_id: id, user_id: id }, everyone('check_id')),
   'verification.callback_received': define({ ref: z.string() }),
+  // Added by prompt 02. Named in it; none carries a rent, a note or anything typed by a person.
+  'listing.approved': define({ listing_id: id, waiting_for_agent: z.boolean() }, { landlord: ['listing_id', 'waiting_for_agent'] }),
+  'listing.changes_requested': define({ listing_id: id, reasons: z.array(z.string()) }, { landlord: ['listing_id', 'reasons'] }),
+  'listing.availability_check': define({ listing_id: id, stage: z.enum(['nudged', 'stale', 'paused']) }, { landlord: ['listing_id', 'stage'], agent: ['listing_id', 'stage'] }),
+  'listing.edited_by_agent': define({ listing_id: id, edit_id: id, agent_id: id, field: z.enum(['photos', 'description', 'features']) }, { landlord: ['listing_id', 'edit_id', 'agent_id', 'field'] }),
+  /** Staff only. The reporter's words stay in the report. */
+  'listing.reported': define({ listing_id: id, report_id: id, reason: z.string() }),
+  /** One saved search, one or more homes. `mode` says whether it is an instant alert or the daily summary. */
+  'saved_search.match': define({ search_id: id, user_id: id, mode: z.enum(['instant', 'daily']), listing_ids: z.array(id).min(1).max(50), total: z.int() }, { renter: ['search_id', 'mode', 'listing_ids', 'total'] }),
+  /** Sent only to pass holders, while the home is still hidden from everyone else. */
+  'early_access.new_home': define({ search_id: id, user_id: id, listing_id: id }, { renter: ['search_id', 'listing_id'] }),
+  // Internal.
+  'listing.geocode_requested': define({ listing_id: id }),
+  /** A video that was too long, or deleted before anyone saw it. */
+  'video.discarded': define({ media_id: id }),
+  'listing.early_access_ended': define({ listing_id: id }),
   'staff.password_reset_requested': define({ staff_id: id }),
 } as const;
 

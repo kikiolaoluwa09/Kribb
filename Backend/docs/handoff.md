@@ -2,6 +2,50 @@
 
 Newest first. Each prompt adds a section.
 
+## 02. Listings, review and discovery
+
+**Built.** Drafts, photos, video, documents, submission, review, versions, availability, pause and archive, agent edits and undo, live limits, feed, search, map, home detail, share links and the public preview, saved homes and searches with alerts, reports, and hourly statistics. The code is in `src/modules/listings/`. Uploads now read HEIC and make WebP sizes.
+
+**Ports bound.** `listings`.
+
+**Contracts changed (all additive).** `ListingPort.mandateChanged`, `SponsoredPort.boostedIds`, `DealPort.openOnListing`, `IdentityPort.preferences` (with `RenterPreferences`), `VideoProvider.remove`, `VideoEvent`, and the events below. The defaults answer "none" for each.
+
+**Events emitted.** `listing.published`, `listing.status_changed`, `listing.approved`, `listing.changes_requested`, `listing.availability_check`, `listing.edited_by_agent`, `listing.reported`, `saved_search.match`, `early_access.new_home`. `media.ready` comes from the upload service. Internal: `listing.geocode_requested`, `listing.early_access_ended`, `video.discarded`.
+
+**Jobs (Lagos time).** `listings.freshness` 08:00; `saved_searches.daily` 18:00; `listings.early_access_release` every 5 minutes; `stats.rollup` hourly; `listings.locate_waiting` hourly at :20, for addresses saved while maps were down. `saved_searches.instant` runs on `listing.published`.
+
+**Migration.** `0002_listings.sql` adds columns, indexes, checks and three tables (`listing_documents`, `listing_activity`, `saved_search_matches`). Fix forward.
+
+**Config keys added.** `listing.max_photos`, `listing.similar`, `listing.max_saved_searches`, `listing.review_hours`, `listing.public_pin_offset_m`, `listing.features`.
+
+**Environment keys added.** `MAPS_API_KEY`, `MAPS_GEOCODE_URL`, `MAPS_PLACES_URL`, `VIDEO_TOKEN_ID`, `VIDEO_TOKEN_SECRET`, `VIDEO_WEBHOOK_SECRET`, `VIDEO_BASE_URL`. Production needs the maps key and the video token.
+
+**New dependency.** `heic-decode`, because `sharp` can't read iPhone photos. It uses `libheif-js`, which is LGPL-3.0. **Check that this suits you.**
+
+**Metrics and alerts.** `kribb_listing_transitions_total`, `kribb_listing_reports_total`, `kribb_listing_reviews_overdue`, `kribb_media_total`, with rules in `ops/alerts.yml`.
+
+**Performance.** With 10,000 live homes every search, map and detail target is met. Times and query plans are in `docs/performance/listings.md`.
+
+**New gaps.** G-66 to G-81.
+
+### What other prompts need to know
+
+- **03 mandates and deals:** in the transaction that starts, changes or ends a mandate, call `listings.mandateChanged(id, tx)`, and `goLiveIfApproved(id, tx)` when it starts. Prices in search depend on it. On `listing.status_changed` to `archived`, `rejected` or `let`, close the open deals (T30). With reason `report`, mark deals before payment as held (E21), also when `from` and `to` are the same (G-71). Implement `deals.openOnListing`. Statistics count `question_asked`, `inspection_requested` and `offer_made` from `deal.state_changed`.
+- **04, 05:** `hold`, `releaseHold`, `markUnavailable` and `markLet` are safe to repeat for the same deal and throw `LISTING_HELD` for another. The total shown in search is a guide: your terms decide what is charged.
+- **07 plans:** bind `sponsored.boostedIds`. Call `pauseOverLimit` and `resumePlanPaused` with the new limit in the same transaction as the plan change. `can(userId, 'early_access')` and `'fast_listing_review'` are asked on every request, so nothing needs clearing.
+- **08 agent CRM:** add agent metrics as a job of your own: a job name has one handler, and `stats.rollup` is taken.
+- **10 notifications:** before sending `early_access.new_home` or `saved_search.match`, ask `listings.isVisibleTo` again. A pass may have ended or the home gone. Put no address in a message.
+- **11 privacy:** this module holds saved homes, saved and recent searches, reports, and the edit log of landlords and agents, all by user ID. `listing_activity` holds no user ID and is emptied after 7 days.
+- **12 console:** open a document at `/v1/ops/verifications/{check_id}`. Approving a listing needs `If-Match`, and its documents and the landlord's identity approved first.
+- **App:** send the file, then name it (G-75). Always label `sponsored: true`. Keep the filters the same when sending a cursor.
+
+### Not tested here
+
+- The maps and video adapters against the real providers. They are tested against a local server, from the public documents.
+- Real inspections, mandates, plans and boosts. Tests stand in for them until 03 and 07.
+- Photos ready within 30 seconds under load.
+- The specification wasn't available, only the prompt. `FR-3.x` to `FR-7.x` tags in test titles are matched by topic. **Check them against the specification.**
+
 ## 01. Sign-in, profiles and verification
 
 **Built.** Phone sign-in, sessions, roles and mode switch, step-up, number change, "This wasn't me", profiles and preferences, public agent pages, identity, LASRERA and document checks, staff sign-in, and the SMS and identity provider adapters. The code is in `src/modules/auth/`.

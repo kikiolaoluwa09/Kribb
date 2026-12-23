@@ -35,6 +35,10 @@ export const createTelemetry = (opts: { sentryDsn?: string | undefined; environm
     dealTransitions: new Counter({ name: 'kribb_deal_transitions_total', help: 'Deal state changes', labelNames: ['event', 'to'], registers }),
     auth: new Counter({ name: 'kribb_auth_events_total', help: 'Sign-in and account security events', labelNames: ['event'], registers }),
     verifications: new Counter({ name: 'kribb_verifications_total', help: 'Check results', labelNames: ['kind', 'status'], registers }),
+    listingTransitions: new Counter({ name: 'kribb_listing_transitions_total', help: 'Listing state changes', labelNames: ['to', 'reason'], registers }),
+    listingReports: new Counter({ name: 'kribb_listing_reports_total', help: 'Listings reported by renters', labelNames: ['reason'], registers }),
+    listingReviewsOverdue: new Gauge({ name: 'kribb_listing_reviews_overdue', help: 'Listings waiting for review past their target', registers }),
+    media: new Counter({ name: 'kribb_media_total', help: 'Listing photos, videos and documents by result', labelNames: ['kind', 'result'], registers }),
     captureError: (error: unknown, tags: Record<string, string> = {}): void => { Sentry.captureException(error, { tags }); },
   };
 };

@@ -70,6 +70,9 @@ const EXPECTED: Record<Action, string> = {
   'account.data_request':         'Own Own Own Own  -   -   -   -   -   -',
   'config.propose':               '-   -   -   -    -   -   -   -   -   Y',
   'config.approve':               '-   -   -   -    -   -   -   -   -   Y',
+  'listing.manage':              '-   Own Mand Mand -  -   -   -   -   -',
+  'listing.confirm_availability':'-   Own Mand Mand -  -   -   -   -   -',
+  'listing.view_for_review':     '-   -   -   -    -   -   Y   -   -   -',
   'verification.review':          '-   -   -   -    -   -   Y   -   -   -',
   'staff.reset_totp':             '-   -   -   -    -   -   -   -   -   Y',
 };

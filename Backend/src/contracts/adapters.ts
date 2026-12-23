@@ -32,5 +32,11 @@ export interface PushProvider { send(m: { token: string; title: string; body: st
 export interface EmailProvider { send(i: { to: string; template: string; data: Record<string, unknown>; attachments?: { name: string; key: string }[]; idempotencyKey: string }): Promise<{ ref: string }> }  // SES
 export interface MapsProvider { geocode(address: string): Promise<{ lat: number; lng: number } | null>; nearby(p: { lat: number; lng: number }): Promise<{ name: string; kind: string; distanceM: number }[]> }  // Google Maps
 export interface VideoProvider { directUpload(i: { mediaId: Uuid }): Promise<{ uploadUrl: string; ref: string }>; verifyWebhook(raw: Buffer, h: Headers): ParsedEvent }
+/** Added by 02. What a video event's `data` holds, whoever the provider is. `playbackUrl` is set when the type is `video.ready`. */
+export interface VideoEvent { mediaId: Uuid | null; assetRef: string | null; durationS: number | null; playbackUrl: string | null }
+export interface VideoProvider {
+  /** Added by 02: a video that is too long, or that the owner deleted. */
+  remove(assetRef: string): Promise<void>;
+}
 export interface MalwareScanner { scan(key: string): Promise<'clean' | 'infected'> }  // ClamAV
 export interface ObjectStorage { presignPut(i: { bucket: 'public' | 'private'; key: string; contentType: string; size: number; ttlSeconds: number }): Promise<string>; presignGet(i: { bucket: 'private'; key: string; ttlSeconds: number }): Promise<string>; read(key: string): Promise<Buffer>; write(i: { bucket: 'public' | 'private'; key: string; body: Buffer; contentType: string }): Promise<void>; remove(key: string): Promise<void> }

@@ -15,6 +15,13 @@
       "when": 1797983258892,
       "tag": "0001_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797985374692,
+      "tag": "0002_listings",
+      "breakpoints": true
     }
   ]
 }
