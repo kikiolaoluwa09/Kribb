@@ -2,6 +2,40 @@
 
 Newest first. Each prompt adds a section.
 
+## 06. Cases, evidence and decisions
+
+**Built.** Raising a case, replies, evidence and messages; the staff queue, assignment, evidence requests and the case page; decisions, second approval and an optional hold; reviews by someone else; security cases and the system's own cases. The code is in `src/modules/cases/`.
+
+**Port bound.** `cases`. It replaces the default that blocked every release, so **money can now be released in the running app**.
+
+**Contracts changed (all additive).** `IdentityPort.restoreSignIn`, `.activeStaff`, `.relatedUsers`; `PaymentsPort.heldForDeals`; the events below. In the policies: `case.request_review`, `case.queue`, `case.work`, `case.assign`, and `Resource.deciderApproverId`, so that whoever approved a decision can't handle its review. `UploadService.states` is new.
+
+**Events emitted.** `case.opened`, `case.reply_due`, `case.evidence_requested` (only to the person asked), `case.decided` (`stage` is `decision` or `review`) and `case.decide_by_near` (staff only, so its audience is empty). None carries a reason, a message or an amount. **Consumed.** `security.case_needed`.
+
+**Job (Lagos time).** `cases.deadlines`, every 15 minutes. It ends reply windows and evidence requests, warns staff a day before decide-by, and closes cases after the review window. `test/cases/static.test.ts` checks that it can't import the file that decides.
+
+**Migration.** `0006_cases.sql` adds three tables, columns, checks, indexes and the trigger `guard_case_decision`. It drops `case_evidence.file_keys`, which nothing ever wrote. The note in the file explains the forward fix.
+
+**Config keys and environment keys added.** None.
+
+**Metrics and alerts.** `kribb_case_events_total`, `kribb_cases_overdue`, `kribb_case_decisions_waiting`; the reason `review_reversed_refund` on `kribb_finance_alerts_total` is the finance task of G-39. The rules are in `ops/alerts.yml`.
+
+**New gaps.** G-115 to G-124. **G-115 needs a product decision:** a review can't refund a deal that has gone back to FUNDED. Q14 still blocks launch (G-109). `TODO(open-question Q14)` is at the one call, in `decisions.ts`.
+
+### What other prompts need to know
+
+- **Money.** `decisions.ts` is the only file here that calls `SettlementPort`, always in the same transaction as the decision. Nobody can type an amount.
+- **07 plans:** `fast_disputes` is read once, when the case opens.
+- **10 notifications:** `case.decided` doesn't say when money arrives, and neither should the message (Q14). For `case.opened` with `kind: security`, notify staff only.
+- **11 privacy:** `case_messages`, `case_evidence`, `case_parties.review_reason` and `case_decisions.reason` are free text about people. Uploads with the purpose `case_evidence` are private files. Decisions can't be deleted or changed, so erasure needs a plan for `reason`.
+- **12 console:** still to build: declaring related people (G-117), and general support requests. Show `cannot_decide_because` beside the disabled button.
+- **13 launch:** `ops.staff_users` needs at least two `case_lead`s, and four people in all if a decision that needed approval is to be reviewed with approval.
+
+### Not tested here
+
+- The real virus scanner and storage. Tests mark files as checked.
+- The specification wasn't available, only the prompt. `FR-14.1` to `FR-14.6` and `R16` are matched by topic. **Check them against the specification.**
+
 ## 05. Payments, held funds, move-in, release, refunds and payouts
 
 **Built.** Collecting, confirming and expiring payments; money that doesn't fit; the ledger; move-in confirmations, reminders and the day-4 case; release, transfers and payouts; cancellations, refunds and recovery after payout; payout accounts; receipts, statements, income and earnings; daily reconciliation, the two-person way to settle a difference, replay and the automatic pause. The code is in `src/modules/payments/`.

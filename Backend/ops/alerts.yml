@@ -118,6 +118,30 @@ groups:
         for: 1h
         labels: { severity: ticket }
         annotations: { summary: "Terms are being made but none approved. Check payout accounts and agreements." }
+  - name: kribb-cases
+    rules:
+      - alert: CasesOverdue
+        expr: max(kribb_cases_overdue) > 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "{{ $value }} cases are past their decide-by time, with money held" }
+      - alert: DecisionsWaiting
+        expr: max by (for) (kribb_case_decisions_waiting) > 0
+        for: 4h
+        labels: { severity: ticket }
+        annotations: { summary: "{{ $value }} case decisions are waiting for {{ $labels.for }}. No money moves until a person acts" }
+      - alert: CaseDeadlineFailing
+        expr: sum(increase(kribb_case_events_total{event="deadline_failed"}[1h])) > 0
+        labels: { severity: page }
+        annotations: { summary: "The case deadline job fails for some cases, so they may be stuck waiting for replies" }
+      - alert: SecurityCasesSpike
+        expr: sum(increase(kribb_case_events_total{event="opened",kind="security"}[1h])) > 10
+        labels: { severity: page }
+        annotations: { summary: "Many security cases at once. Accounts may be under attack" }
+      - alert: DecisionsRejected
+        expr: sum(increase(kribb_case_events_total{event="decision_rejected"}[7d])) > 5
+        labels: { severity: ticket }
+        annotations: { summary: "Many case decisions are turned down by the second person" }
   - name: kribb-service
     rules:
       - alert: ApiErrors
