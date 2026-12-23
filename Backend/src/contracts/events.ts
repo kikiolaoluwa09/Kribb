@@ -38,6 +38,20 @@ export const EVENTS = {
   'system.window_closed': define({ window_id: id, status: z.enum(['degraded', 'payments_paused', 'maintenance', 'read_only']) }),
   // Added by prompt 00: starts the scan-and-clean job once the app says its upload finished.
   'upload.received': define({ media_id: id, purpose: z.string() }),
+  // Added by prompt 01. The security.* events are named in it; notifications and the case module act on them.
+  'security.new_device': define({ user_id: id, device_id: id, challenge_id: id, ip_country: z.string().nullable() }, everyone('user_id', 'device_id', 'challenge_id', 'ip_country')),
+  'security.session_revoked': define({ user_id: id, session_id: id, reason: z.enum(['refresh_reused']) }, everyone('user_id', 'session_id', 'reason')),
+  'security.number_changed': define({ user_id: id, number_change_id: id, payouts_frozen_until: z.iso.datetime() }, everyone('user_id', 'payouts_frozen_until')),
+  /** Carries no reason: one of them would say that the new number already has an account. */
+  'security.number_change_failed': define({ user_id: id, number_change_id: id }, everyone('user_id', 'number_change_id')),
+  /** The case module opens a security case from this. */
+  'security.case_needed': define({ user_id: id, reason: z.enum(['not_me', 'number_change_review']), source_id: id }),
+  'verification.updated': define({ check_id: id, subject_type: z.enum(['user', 'listing']), subject_id: id, kind: z.string(), status: z.enum(['pending', 'approved', 'failed', 'expired']), reason: z.string().nullable() }, everyone('check_id', 'subject_type', 'subject_id', 'kind', 'status', 'reason')),
+  'verification.expiring': define({ check_id: id, user_id: id, kind: z.string(), expires_on: day }, everyone('check_id', 'kind', 'expires_on')),
+  'verification.start_queued': define({ check_id: id }),
+  'verification.ready_to_start': define({ check_id: id, user_id: id }, everyone('check_id')),
+  'verification.callback_received': define({ ref: z.string() }),
+  'staff.password_reset_requested': define({ staff_id: id }),
 } as const;
 
 export type EventType = keyof typeof EVENTS;

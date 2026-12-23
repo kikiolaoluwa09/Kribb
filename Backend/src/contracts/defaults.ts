@@ -65,7 +65,11 @@ export const createDefaultPorts = (d: { db: Db; crypto: Crypto; config: Config; 
     terms: notBound<TermsPort>('terms'),
     payments: notBound<PaymentsPort>('payments'),
     settlement: notBound<SettlementPort>('settlement'),
-    payoutAccounts: notBound<PayoutAccountPort>('payoutAccounts', { hasActive: async () => false }),
+    payoutAccounts: notBound<PayoutAccountPort>('payoutAccounts', {
+      hasActive: async () => false,
+      // Development only. In production a number change must fail rather than go through without the freeze.
+      ...(d.production ? {} : { freezeChanges: async () => d.logger.info('payout changes not frozen: payoutAccounts is not bound') }),
+    }),
     // true: nothing can be released until the case module can say there is no open case.
     cases: notBound<CasePort>('cases', { blocksRelease: async () => true, getDecision: async () => null }),
     approvals: { get: async () => null },

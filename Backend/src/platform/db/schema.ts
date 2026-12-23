@@ -47,7 +47,11 @@ export const devices = core.table("devices", {
   pushToken: text("push_token"),
   appVersion: text("app_version"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
+  installationId: uuid("installation_id"),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  uniqueIndex("devices_installation").on(table.userId, table.installationId),
+  index("devices_push_token").on(table.pushToken),
   foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "devices_user_id_fkey" }),
 ]);
 
@@ -62,7 +66,12 @@ export const sessions = core.table("sessions", {
   ipCountry: text("ip_country"),
   revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'date' }),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 }, (table) => [
+  uniqueIndex("sessions_refresh_token").on(table.refreshTokenHash),
+  index("sessions_old_tokens").using("gin", table.previousTokenHashes),
+  index("sessions_by_user").on(table.userId).where(sql`revoked_at IS NULL`),
+  index("sessions_by_device").on(table.deviceId),
   foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "sessions_user_id_fkey" }),
   foreignKey({ columns: [table.deviceId], foreignColumns: [devices.id], name: "sessions_device_id_fkey" }),
   check("sessions_active_role_valid", sql`active_role = ANY (ARRAY['renter'::text, 'landlord'::text, 'agent'::text])`),
@@ -79,7 +88,16 @@ export const otpChallenges = core.table("otp_challenges", {
   supersededAt: timestamp("superseded_at", { withTimezone: true, mode: 'date' }),
   usedAt: timestamp("used_at", { withTimezone: true, mode: 'date' }),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
-}, () => [
+  phoneEnc: bytea("phone_enc"),
+  installationId: uuid("installation_id"),
+  userId: uuid("user_id"),
+  providerRef: text("provider_ref"),
+  deliveryFailedAt: timestamp("delivery_failed_at", { withTimezone: true, mode: 'date' }),
+}, (table) => [
+  foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "otp_challenges_user_id_fkey" }),
+  index("otp_challenges_by_phone").on(table.phoneHash, table.createdAt),
+  index("otp_challenges_provider_ref").on(table.providerRef),
+  check("otp_challenges_attempts_limit", sql`attempts <= 5`),
   check("otp_challenges_purpose_valid", sql`purpose = ANY (ARRAY['sign_in'::text, 'number_change'::text, 'step_up'::text])`),
   check("otp_challenges_channel_valid", sql`channel = ANY (ARRAY['sms'::text, 'voice'::text])`),
 ]);
@@ -93,7 +111,13 @@ export const numberChanges = core.table("number_changes", {
   providerRef: text("provider_ref"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
   completedAt: timestamp("completed_at", { withTimezone: true, mode: 'date' }),
+  challengeId: uuid("challenge_id"),
+  oldPhoneEnc: bytea("old_phone_enc"),
+  failureReason: text("failure_reason"),
 }, (table) => [
+  foreignKey({ columns: [table.challengeId], foreignColumns: [otpChallenges.id], name: "number_changes_challenge_id_fkey" }).onDelete("set null"),
+  uniqueIndex("number_changes_one_open").on(table.userId).where(sql`status IN ('code_pending', 'selfie_pending', 'manual_review')`),
+  index("number_changes_provider_ref").on(table.providerRef),
   foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "number_changes_user_id_fkey" }),
   check("number_changes_status_valid", sql`status = ANY (ARRAY['code_pending'::text, 'selfie_pending'::text, 'completed'::text, 'failed'::text, 'manual_review'::text])`),
 ]);
@@ -113,7 +137,13 @@ export const verificationChecks = core.table("verification_checks", {
   expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }),
   reviewedBy: uuid("reviewed_by"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  warnedAt: timestamp("warned_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  uniqueIndex("verification_checks_one_pending").on(table.subjectType, table.subjectId, table.kind).where(sql`status = 'pending'`),
+  index("verification_checks_by_subject").on(table.subjectId, table.kind),
+  index("verification_checks_provider_ref").on(table.providerRef),
+  index("verification_checks_queue").on(table.status, table.createdAt),
+  index("verification_checks_expiry").on(table.expiresAt).where(sql`status = 'approved'`),
   foreignKey({ columns: [table.reviewedBy], foreignColumns: [staffUsers.id], name: "verification_checks_reviewed_by_fkey" }),
   check("verification_checks_subject_type_valid", sql`subject_type = ANY (ARRAY['user'::text, 'listing'::text])`),
   check("verification_checks_kind_valid", sql`kind = ANY (ARRAY['phone'::text, 'identity'::text, 'lasrera'::text, 'ownership'::text, 'utility_bill'::text, 'landlord_id'::text, 'payout_name'::text])`),
@@ -1107,6 +1137,7 @@ export const staffUsers = ops.table("staff_users", {
   roles: text().array(),
   totpSecretEnc: bytea("totp_secret_enc"),
   status: text(),
+  totpLastStep: integer("totp_last_step"),
 }, (table) => [
   unique("staff_users_email_key").on(table.email),
   check("staff_users_roles_valid", sql`roles <@ ARRAY['case_reviewer'::text, 'case_lead'::text, 'listing_reviewer'::text, 'finance_ops'::text, 'support'::text, 'admin'::text]`),
@@ -1119,7 +1150,12 @@ export const staffSessions = ops.table("staff_sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: 'date' }),
   revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'date' }),
+  previousTokenHashes: text("previous_token_hashes").array().default([]).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 }, (table) => [
+  uniqueIndex("staff_sessions_refresh_token").on(table.refreshTokenHash),
+  index("staff_sessions_old_tokens").using("gin", table.previousTokenHashes),
+  index("staff_sessions_by_staff").on(table.staffId).where(sql`revoked_at IS NULL`),
   foreignKey({ columns: [table.staffId], foreignColumns: [staffUsers.id], name: "staff_sessions_staff_id_fkey" }),
 ]);
 
@@ -1239,4 +1275,24 @@ export const uploads = ops.table("uploads", {
   check("uploads_size_bytes_check", sql`size_bytes > 0`),
   check("uploads_status_check", sql`status = ANY (ARRAY['requested'::text, 'processing'::text, 'ready'::text, 'rejected'::text])`),
   check("ready_has_key", sql`(status <> 'ready'::text) OR (storage_key IS NOT NULL)`),
+]);
+export const signInLimits = core.table("sign_in_limits", {
+  subjectHash: bytea("subject_hash").notNull(),
+  purpose: text().notNull(),
+  failedAt: timestamp("failed_at", { withTimezone: true, mode: 'date' }).array().default([]).notNull(),
+  pausedUntil: timestamp("paused_until", { withTimezone: true, mode: 'date' }),
+}, (table) => [
+  primaryKey({ columns: [table.subjectHash, table.purpose], name: "sign_in_limits_pkey" }),
+  check("sign_in_limits_purpose_valid", sql`purpose = ANY (ARRAY['sign_in'::text, 'number_change'::text, 'step_up'::text, 'staff_password'::text, 'staff_totp'::text])`),
+]);
+export const staffPasswordResets = ops.table("staff_password_resets", {
+  id: uuid().primaryKey().notNull(),
+  staffId: uuid("staff_id").notNull(),
+  tokenHash: text("token_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true, mode: 'date' }),
+}, (table) => [
+  foreignKey({ columns: [table.staffId], foreignColumns: [staffUsers.id], name: "staff_password_resets_staff_id_fkey" }),
+  uniqueIndex("staff_password_resets_token").on(table.tokenHash),
 ]);

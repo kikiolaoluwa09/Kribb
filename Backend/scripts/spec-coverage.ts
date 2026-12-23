@@ -3,7 +3,9 @@ import { globSync, readFileSync } from 'node:fs';
 import { ERROR_CODES } from '../src/platform/errors/index.js';
 
 const TAG = /\[((?:E|R|T)\d+|FR-\d+(?:\.\d+)*|AT [^\]]+|ERR [A-Z_]+)\]/g;
-const expected = JSON.parse(readFileSync('docs/spec-ids.json', 'utf8')) as { foundation: string[]; later: Record<string, string> };
+const expected = JSON.parse(readFileSync('docs/spec-ids.json', 'utf8')) as { later: Record<string, string> };
+/** One list per prompt. */
+const listed = Object.entries<unknown>(expected).flatMap(([name, ids]) => (name === 'later' ? [] : (ids as string[])));
 const covered = new Map<string, Set<string>>();
 for (const file of globSync('test/**/*.test.ts')) {
   for (const line of readFileSync(file, 'utf8').split('\n')) {
@@ -12,7 +14,7 @@ for (const file of globSync('test/**/*.test.ts')) {
   }
 }
 const sort = (ids: Iterable<string>) => [...ids].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-const wanted = [...expected.foundation, ...ERROR_CODES.map((c) => `ERR ${c}`)];
+const wanted = [...new Set(listed), ...ERROR_CODES.map((c) => `ERR ${c}`)];
 const missing = wanted.filter((id) => !covered.has(id));
 
 console.log(`Covered (${covered.size})`);

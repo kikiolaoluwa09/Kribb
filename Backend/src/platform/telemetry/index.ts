@@ -33,6 +33,8 @@ export const createTelemetry = (opts: { sentryDsn?: string | undefined; environm
     outboxLag: new Gauge({ name: 'kribb_outbox_lag_seconds', help: 'Age of the oldest undispatched event', registers }),
     deniedActions: new Counter({ name: 'kribb_denied_actions_total', help: 'Denied money and staff actions', labelNames: ['action', 'code'], registers }),
     dealTransitions: new Counter({ name: 'kribb_deal_transitions_total', help: 'Deal state changes', labelNames: ['event', 'to'], registers }),
+    auth: new Counter({ name: 'kribb_auth_events_total', help: 'Sign-in and account security events', labelNames: ['event'], registers }),
+    verifications: new Counter({ name: 'kribb_verifications_total', help: 'Check results', labelNames: ['kind', 'status'], registers }),
     captureError: (error: unknown, tags: Record<string, string> = {}): void => { Sentry.captureException(error, { tags }); },
   };
 };

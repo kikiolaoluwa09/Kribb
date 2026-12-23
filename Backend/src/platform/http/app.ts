@@ -20,16 +20,19 @@ export const errorSchema = z.object({
 }).meta({ id: 'Error' });
 
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-const isStrict = (s: unknown): boolean => s instanceof z.ZodObject && s.def.catchall instanceof z.ZodNever;
+const isStrict = (s: unknown): boolean =>
+  s instanceof z.ZodUnion ? s.def.options.every(isStrict) : s instanceof z.ZodObject && s.def.catchall instanceof z.ZodNever;
 
 /** Conventions that would otherwise depend on someone noticing in review. */
 const checkRoute = (route: { url: string; method: string | string[]; schema?: { body?: unknown; params?: unknown } | undefined; config?: Partial<RouteConfig> | undefined }): void => {
   const where = `${String(route.method)} ${route.url}`;
   const { access, idempotent } = route.config ?? {};
   if (!access) throw new Error(`${where}: say who may call it with config.access`);
-  if (route.url.startsWith('/v1/ops/') !== (typeof access === 'object' && 'staff' in access)) throw new Error(`${where}: /v1/ops/* is for staff, and staff routes live there`);
+  const staffSignIn = access === 'public' && STAFF_SIGN_IN.test(route.url);
+  if (!staffSignIn && route.url.startsWith('/v1/ops/') !== (typeof access === 'object' && 'staff' in access)) throw new Error(`${where}: /v1/ops/* is for staff, and staff routes live there`);
   if (route.url.startsWith('/webhooks/') !== (access === 'webhook')) throw new Error(`${where}: webhooks live under /webhooks/`);
-  if (access === 'public' && !PUBLIC.some((p) => p.test(route.url))) throw new Error(`${where}: not on the list of routes that need no session (R20)`);
+  if (access === 'sign_up_token' && !(route.url === '/v1/me' && route.method === 'POST')) throw new Error(`${where}: only creating a profile takes a sign-up token`);
+  if (access === 'public' && !staffSignIn && !PUBLIC.some((p) => p.test(route.url))) throw new Error(`${where}: not on the list of routes that need no session (R20)`);
   const methods = [route.method].flat();
   if (methods.includes('POST') && access !== 'webhook' && idempotent === undefined) throw new Error(`${where}: set config.idempotent`);
   if (route.url.includes(':') && !route.schema?.params) throw new Error(`${where}: path parameters need a schema`);
@@ -37,6 +40,7 @@ const checkRoute = (route: { url: string; method: string | string[]; schema?: { 
     throw new Error(`${where}: write bodies must be z.strictObject so unknown fields are rejected`);
   }
 };
+const STAFF_SIGN_IN = /^\/v1\/ops\/auth\/(login|totp|refresh|password-reset)$/;
 const PUBLIC = [/^\/v1\/auth\//, /^\/v1\/(health|config|openapi\.json)$/, /^\/v1\/public\/listings\/:slug$/];
 /** Still answer during maintenance: the app needs these to explain it, staff to end it, and partners must not lose events. */
 const SURVIVES_MAINTENANCE = [/^\/v1\/(health|config|openapi\.json)$/, /^\/v1\/ops\//, /^\/webhooks\//];
@@ -86,7 +90,7 @@ export const createHttpApp = async (ctx: AppContext): Promise<App> => {
         const headers = (done.schema.headers ?? { type: 'object', properties: {} }) as { properties: object; required?: string[] };
         done.schema.headers = { ...headers, properties: { ...headers.properties, 'Idempotency-Key': { type: 'string', format: 'uuid' } }, required: [...(headers.required ?? []), 'Idempotency-Key'] };
       }
-      return typeof access === 'object' ? { ...done, schema: { ...done.schema, security: [{ session: [] }] } } : done;
+      return typeof access === 'object' || access === 'sign_up_token' ? { ...done, schema: { ...done.schema, security: [{ session: [] }] } } : done;
     },
     transformObject: jsonSchemaTransformObject,
   });
@@ -123,7 +127,12 @@ export const createHttpApp = async (ctx: AppContext): Promise<App> => {
       return;
     }
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
-    const session = token ? await ctx.ports.sessions.verify(token) : null;
+    if (access === 'sign_up_token') {
+      if (!token) throw fail('UNAUTHENTICATED'); // the handler opens and checks it
+      if (config.rateLimit) await ctx.rateLimit(config.rateLimit, { ip: req.ip });
+      return;
+    }
+    const session = token ? await ctx.ports.sessions.verify(token, config.allowRevoked ? { allowRevoked: true } : {}) : null;
     if (!session) throw fail('UNAUTHENTICATED');
     req.session = session;
     const { actor } = session;

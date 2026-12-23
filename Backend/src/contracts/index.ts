@@ -191,7 +191,8 @@ export interface ApprovalPort { get(id: Uuid, tx?: Tx): Promise<ApprovalView | n
 /** Prompt 01 binds the real one. Until then every call is unauthenticated. */
 export interface Session { actor: Extract<Actor, { type: 'user' | 'staff' }>; accountStatus: string }
 export interface SessionPort {
-  verify(bearerToken: string): Promise<Session | null>;
+  /** `allowRevoked` is for signing out again after a lost response; nothing else may use it. */
+  verify(bearerToken: string, o?: { allowRevoked?: boolean }): Promise<Session | null>;
   /** Asked again before each realtime event, so a revoked or suspended session stops at once. */
   isLive(sessionId: Uuid): Promise<boolean>;
   verifyStepUp(token: string, actor: Actor): Promise<boolean>;

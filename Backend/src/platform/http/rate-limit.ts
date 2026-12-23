@@ -10,6 +10,10 @@ export const RATE_LIMITS = {
   messages: { max: 30, seconds: MIN, per: ['actor', 'deal'] },
   bids: { max: 10, seconds: 60 * MIN, per: ['actor', 'deal'] },
   payment_start: { max: 5, seconds: 60 * MIN, per: ['deal'] },
+  otp_device: { max: 10, seconds: 60 * MIN, per: ['actor'] },
+  otp_ip: { max: 50, seconds: 60 * MIN, per: ['ip'] },
+  /** Generous: many phones share one address on Nigerian mobile networks. The per-number limits do the real work. */
+  auth_ip: { max: 300, seconds: MIN, per: ['ip'] },
   public_preview: { max: 60, seconds: MIN, per: ['ip'] },
 } as const satisfies Record<string, { max: number; seconds: number; per: readonly ('actor' | 'deal' | 'ip')[] }>;
 export type RateLimitName = keyof typeof RATE_LIMITS;

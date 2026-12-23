@@ -6,12 +6,14 @@ import { ZERO, kobo } from '../../src/platform/money/index.js';
 export class World {
   listing: ListingForDeal | null = null;
   listingVisible = true;
+  activeListings: Uuid[] = [];
   mandate: MandateView | null = null;
   /** What mandates.forDeal answers, when it differs from the active one. */
   dealMandate: MandateView | null = null;
   inspection: 'none' | 'confirmed' | 'completed' = 'none';
   bids = new Map<Uuid, BidView>();
   payoutAccountActive = false;
+  freezes: { userId: Uuid; until: Date }[] = [];
   agreedTerms: { version: number; renterTotal: Kobo } | null = null;
   held: Kobo = ZERO;
   caseBlocks = false;
@@ -23,12 +25,12 @@ export class World {
       getForDeal: async () => this.listing, isVisibleTo: async () => this.listingVisible,
       lock: async () => { if (!this.listing) throw new Error('no listing'); return this.listing; },
     }),
-    mandates: { active: async () => this.mandate, forDeal: async () => this.dealMandate ?? this.mandate, activeListingIds: async () => [] },
+    mandates: { active: async () => this.mandate, forDeal: async () => this.dealMandate ?? this.mandate, activeListingIds: async () => this.activeListings },
     inspections: {
       hasConfirmed: async () => this.inspection !== 'none', hasConfirmedOnDeal: async () => this.inspection !== 'none', hasCompletedOnDeal: async () => this.inspection === 'completed',
     },
     deals: partial<Ports['deals']>({ getBid: async (id) => this.bids.get(id) ?? null }),
-    payoutAccounts: partial<Ports['payoutAccounts']>({ hasActive: async () => this.payoutAccountActive }),
+    payoutAccounts: partial<Ports['payoutAccounts']>({ hasActive: async () => this.payoutAccountActive, freezeChanges: async (userId, until) => { this.freezes.push({ userId, until }); } }),
     terms: partial<Ports['terms']>({
       agreed: async (dealId) => this.agreedTerms && { dealId, ...this.agreedTerms, status: 'agreed', lines: [], landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null },
     }),
