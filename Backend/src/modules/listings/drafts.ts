@@ -23,6 +23,12 @@ const EDITABLE = new Set(['draft', 'in_review', 'changes_requested', 'live', 'pa
 export const point = (p: Point): SQL => sql`ST_SetSRID(ST_MakePoint(${p.lng}, ${p.lat}), 4326)::geography`;
 const plain = (t: string) => ` ${t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
+/** Free text is public, so it can't hold what R10 hides. */
+const assertNoAddress = (r: Pick<Listing, 'title' | 'description' | 'addressLine'>): void => {
+  if (!r.addressLine || plain(r.addressLine).trim().split(' ').length < 2) return;
+  for (const [name, text] of [['title', r.title], ['description', r.description]] as const) if (text && plain(text).includes(plain(r.addressLine))) throw invalidField(name, 'contains_the_address');
+};
+
 export const createDrafts = (ctx: AppContext, store: Store, media: MediaService, documents: Documents) => {
   const assertEditable = (row: Listing) => { if (!EDITABLE.has(row.status)) throw fail('STATE_CHANGED', { current_state: row.status }); };
 
@@ -50,10 +56,7 @@ export const createDrafts = (ctx: AppContext, store: Store, media: MediaService,
       const missing = Object.entries(REQUIRED).filter(([, c]) => next[c] === null).map(([name]) => [name, 'required']);
       if (missing.length > 0) throw fail('VALIDATION_FAILED', { fields: Object.fromEntries(missing) });
     }
-    // Free text is public, so it can't hold what R10 hides.
-    if (next.addressLine && plain(next.addressLine).trim().split(' ').length > 1) {
-      for (const [name, text] of [['title', next.title], ['description', next.description]] as const) if (text && plain(text).includes(plain(next.addressLine))) throw invalidField(name, 'contains_the_address');
-    }
+    assertNoAddress(next);
     const moved = pinMoved || next.addressLine !== row.addressLine || next.areaId !== row.areaId;
     if (moved) {
       set['searchText'] = await store.searchText(tx, next.areaId, next.addressLine);
@@ -136,11 +139,18 @@ export const createDrafts = (ctx: AppContext, store: Store, media: MediaService,
     assertEditable(row);
     const [latest] = await q(tx).select({ id: log.id }).from(log).where(and(eq(log.listingId, id), eq(log.field, field), isNull(log.undoneAt))).orderBy(desc(log.createdAt), desc(log.id)).limit(1);
     if (latest?.id !== editId) throw fail('STATE_CHANGED', { edited_since: true });
+    if (field === 'description') assertNoAddress({ ...row, description: change.oldValue as string | null }); // the address may have changed since
     if (field === 'photos') await media.restore(tx, row, change.oldValue as Gallery);
     row = await store.save(tx, row, field === 'photos' ? {} : { [field]: change.oldValue });
     await q(tx).update(log).set({ undoneAt: ctx.clock.now() }).where(eq(log.id, editId));
     await ctx.audit(tx, { actor, action: 'listing.edit_undone', entity: { type: 'listing', id }, after: { edit_id: editId, field } });
     return isPublished(row.status) ? store.snapshot(tx, row) : row;
+  };
+
+  /** The edits this person could undo now: the latest to each field, where it is theirs. */
+  const undoable = async (id: Uuid, actorId: Uuid) => {
+    const latest = await ctx.db.primary.selectDistinctOn([log.field], { id: log.id, field: log.field, at: log.createdAt, actorId: log.actorId }).from(log).where(and(eq(log.listingId, id), isNull(log.undoneAt))).orderBy(log.field, desc(log.createdAt), desc(log.id));
+    return latest.filter((e) => e.actorId === actorId).map((e) => ({ id: e.id, field: e.field as 'photos' | 'description' | 'features', at: e.at!.toISOString() }));
   };
 
   // ── Availability ────────────────────────────────────────────
@@ -229,6 +239,6 @@ export const createDrafts = (ctx: AppContext, store: Store, media: MediaService,
       .where(text ? sql`${areas.name} ILIKE ${like} OR ${areas.lga} ILIKE ${like} OR similarity(${areas.name}, ${text}) > 0.3` : undefined)
       .orderBy(...(text ? [sql`similarity(${areas.name}, ${text}) DESC`] : []), areas.name).limit(20);
   };
-  return { create, edit, submit, undo, confirmAvailability, pause, resume, archive, activeSet, locate, locateWaiting, areaSearch };
+  return { create, edit, submit, undo, undoable, confirmAvailability, pause, resume, archive, activeSet, locate, locateWaiting, areaSearch };
 };
 export type Drafts = ReturnType<typeof createDrafts>;

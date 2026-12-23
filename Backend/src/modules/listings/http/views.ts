@@ -35,6 +35,7 @@ export const ownListing = z.object({
   photos: z.array(ownPhoto), video: ownVideo.nullable(), documents: z.array(documentView).optional(), checks: z.array(z.enum(CHECK_CODES)),
   submitted_at: when.nullable(), review_due_at: when.nullable(), review_reasons: z.array(z.string()), review_note: z.string().nullable().optional(), published_at: when.nullable(), early_access_until: when.nullable(),
   availability_confirmed_at: when.nullable(), availability_stage: z.enum(['nudged', 'stale']).nullable(), created_at: when,
+  undoable_edits: z.array(z.object({ id: z.uuid(), field: z.enum(['photos', 'description', 'features']), at: when })).optional().describe('Only for the agent: their own edits that can still be undone'),
 }).meta({ id: 'OwnListing' });
 type OwnModel = z.infer<typeof ownListing>;
 const shared = [
@@ -42,11 +43,11 @@ const shared = [
   'photos', 'video', 'checks', 'submitted_at', 'review_due_at', 'review_reasons', 'published_at', 'early_access_until', 'availability_confirmed_at', 'availability_stage', 'created_at', 'address_line', 'pin',
 ] as const satisfies readonly (keyof OwnModel)[];
 /** R9: the private minimum is on the landlord's list and on no other. */
-const ownView = defineView<OwnModel>()({ owner: [...shared, 'private_minimum', 'documents', 'review_note'], agent: shared });
+const ownView = defineView<OwnModel>()({ owner: [...shared, 'private_minimum', 'documents', 'review_note'], agent: [...shared, 'undoable_edits'] });
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 const money = (n: Listing['annualRent']): WireMoney | null => (n === null ? null : toWire(n));
-export const toOwn = (ctx: Pick<AppContext, 'env'>, viewer: 'owner' | 'agent', r: Listing, x: { area: z.infer<typeof areaView> | null; pin: Point | null; publicPin: Point | null; media: Media[]; documents: DocumentState[] }): OwnModel => {
+export const toOwn = (ctx: Pick<AppContext, 'env'>, viewer: 'owner' | 'agent', r: Listing, x: { area: z.infer<typeof areaView> | null; pin: Point | null; publicPin: Point | null; media: Media[]; documents: DocumentState[]; undoable: NonNullable<OwnModel['undoable_edits']> }): OwnModel => {
   const clip = x.media.find((p) => p.kind === 'video' && p.status !== 'failed') ?? x.media.find((p) => p.kind === 'video');
   const model: OwnModel = {
     ...toState(r), title: r.title, description: r.description, features: r.features, bedrooms: r.bedrooms, bathrooms: r.bathrooms, floor_area_m2: r.floorAreaM2, annual_rent: money(r.annualRent), caution_deposit: toWire(r.cautionDeposit),
@@ -55,7 +56,7 @@ export const toOwn = (ctx: Pick<AppContext, 'env'>, viewer: 'owner' | 'agent', r
     video: clip ? { id: clip.id, status: clip.status as 'ready', reason: clip.failureReason, playback_url: clip.status === 'ready' ? clip.storageKey : null, duration_s: clip.durationS } : null,
     documents: x.documents.map((d) => ({ kind: d.kind, state: d.state, issued_on: d.issuedOn })), checks: r.checks as OwnModel['checks'],
     submitted_at: iso(r.submittedAt), review_due_at: iso(r.reviewDueAt), review_reasons: r.reviewReasons, review_note: r.reviewNote, published_at: iso(r.publishedAt), early_access_until: iso(r.earlyAccessUntil),
-    availability_confirmed_at: iso(r.availabilityConfirmedAt), availability_stage: r.availabilityStage as 'nudged' | null, created_at: r.createdAt.toISOString(),
+    availability_confirmed_at: iso(r.availabilityConfirmedAt), availability_stage: r.availabilityStage as 'nudged' | null, created_at: r.createdAt.toISOString(), undoable_edits: x.undoable,
   };
   return ownView(viewer, model);
 };

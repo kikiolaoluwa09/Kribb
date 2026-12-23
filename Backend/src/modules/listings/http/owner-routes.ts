@@ -41,8 +41,8 @@ const places = z.object({ used: z.int(), limit: z.int().nullable(), plan: z.stri
 export const registerOwnerRoutes = (app: App, s: Services): void => {
   const { ctx, store, drafts, media, documents } = s;
   const show = async (actor: User, r: Listing) => {
-    const [area, pins, files, docs] = await Promise.all([store.area(r.areaId), store.pins(r.id), media.all(r.id), actor.role === 'landlord' ? documents.states(r) : Promise.resolve([])]);
-    return toOwn(ctx, actor.id === r.ownerId && actor.role === 'landlord' ? 'owner' : 'agent', r, { area, ...pins, media: files, documents: docs });
+    const [area, pins, files, docs, undoable] = await Promise.all([store.area(r.areaId), store.pins(r.id), media.all(r.id), actor.role === 'landlord' ? documents.states(r) : Promise.resolve([]), actor.role === 'agent' ? drafts.undoable(r.id, actor.id) : Promise.resolve([])]);
+    return toOwn(ctx, actor.id === r.ownerId && actor.role === 'landlord' ? 'owner' : 'agent', r, { area, ...pins, media: files, documents: docs, undoable });
   };
 
   app.post('/v1/listings', { config: { access: landlord, idempotent: true }, schema: { summary: 'Start a draft', body: draftBody, response: { 201: listingState } } }, async (req, reply) => {
