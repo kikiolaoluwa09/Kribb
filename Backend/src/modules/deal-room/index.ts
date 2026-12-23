@@ -1,5 +1,6 @@
 import type { AppContext, KribbModule } from '../../context.js';
 import { registerDealRoutes } from './http/deal-routes.js';
+import { registerInspectionRoutes } from './http/inspection-routes.js';
 import { registerMandateRoutes } from './http/mandate-routes.js';
 import { dealPort, inspectionPort, mandatePort } from './ports.js';
 import { createServices, type Services } from './services.js';
@@ -21,6 +22,9 @@ export const dealRoomModule: KribbModule = {
     }
     ctx.queues.schedule('bids.expire', '* * * * *', () => s.bids.expireDue());
     ctx.queues.schedule('bids.expiring_reminder', '*/5 * * * *', () => s.bids.remind());
+    ctx.queues.schedule('inspections.lapse', '* * * * *', () => s.inspections.lapseDue());
+    ctx.queues.schedule('inspections.reminders', '*/5 * * * *', () => s.inspections.remind());
+    ctx.queues.schedule('inspections.complete', '*/15 * * * *', () => s.inspections.completeDue());
     ctx.queues.schedule('mandates.offer_lapse', '*/5 * * * *', () => s.mandates.lapseOffers());
     ctx.queues.schedule('mandates.expire', '10 0 * * *', () => s.mandates.expireMandates());
   },
@@ -28,5 +32,6 @@ export const dealRoomModule: KribbModule = {
     const s = built.get(ctx)!;
     registerMandateRoutes(app, s);
     registerDealRoutes(app, s);
+    registerInspectionRoutes(app, s);
   },
 };

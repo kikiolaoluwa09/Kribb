@@ -31,11 +31,12 @@ const bidParams = z.strictObject({ id: z.uuid(), bidId: z.uuid() });
 
 const opening = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('question'), message: text }),
+  z.strictObject({ kind: z.literal('inspection'), starts_at: when, message: text.optional() }),
   z.strictObject({ kind: z.literal('offer'), ...offerFields }),
 ]);
 
 export const registerDealRoutes = (app: App, s: Services): void => {
-  const { ctx, room, deals, bids } = s;
+  const { ctx, room, deals, bids, inspections } = s;
 
   app.post('/v1/homes/:id/deals', {
     config: { access: renter, idempotent: true },
@@ -44,9 +45,10 @@ export const registerDealRoutes = (app: App, s: Services): void => {
     const actor = userOf(req);
     const b = req.body;
     return idempotent(ctx.idempotency, req, reply, async (tx) => {
-      const deal = await deals.open(tx, actor, req.params.id, b.kind === 'offer' ? 'offer_made' : 'question_asked');
+      const deal = await deals.open(tx, actor, req.params.id, ({ question: 'question_asked', inspection: 'inspection_requested', offer: 'offer_made' } as const)[b.kind]);
+      if (b.kind === 'inspection') await inspections.place(tx, actor, deal, new Date(b.starts_at));
       if (b.kind === 'offer') await bids.place(tx, actor, deal, toNewBid(b));
-      else await deals.write(tx, deal, actor.id, b.message);
+      else if (b.message) await deals.write(tx, deal, actor.id, b.message);
       return { status: 201, body: toDealState(await room.get(deal.id, tx)) };
     });
   });

@@ -68,6 +68,22 @@ groups:
         for: 10m
         labels: { severity: ticket }
         annotations: { summary: "More than 20% of {{ $labels.provider }} calls fail" }
+  - name: kribb-deal-room
+    rules:
+      - alert: ContactSharingSpike
+        expr: sum(increase(kribb_masked_messages_total[1h])) > 100
+        labels: { severity: ticket }
+        annotations: { summary: "Many people are typing phone or bank details into chat before payment" }
+      - alert: NoVisitsConfirmed
+        expr: sum(increase(kribb_inspection_events_total{event="requested"}[6h])) > 20 and sum(increase(kribb_inspection_events_total{event="confirmed"}[6h])) == 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "Visits are being asked for but none confirmed. Check notifications and the confirm endpoint." }
+      - alert: OffersNeverAccepted
+        expr: sum(increase(kribb_bid_events_total{event="created"}[24h])) > 50 and sum(increase(kribb_bid_events_total{event="accepted"}[24h])) == 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "Offers are being made but none accepted. Check that terms can be built." }
   - name: kribb-service
     rules:
       - alert: ApiErrors

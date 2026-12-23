@@ -97,7 +97,7 @@ describe('appointing', () => {
     expect((await p.get(`/v1/listings/${home.id}`, agent.token)).status).toBe(200);
   });
 
-  it('[FR-8.4] when two agents accept at once, one gets the home', async () => {
+  it('[R11][FR-8.4] when two agents accept at once, one gets the home', async () => {
     const home = await t.seeking();
     const agents = [await t.verified(), await t.verified()];
     const ids = [await t.offered(agents[0]!, home), await t.offered(agents[1]!, home)];

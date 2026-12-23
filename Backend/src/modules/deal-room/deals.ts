@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lte, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Actor, BidView, DealMessageForCase, DealStatus, Tx, Uuid } from '../../contracts/index.js';
 import type { AppContext } from '../../context.js';
@@ -12,11 +12,12 @@ import { fail, invalidField } from '../../platform/errors/index.js';
 import { newId } from '../../platform/ids.js';
 import { afterCursor, decodeCursor } from '../../platform/http/pagination.js';
 import { addDays } from '../../platform/time/index.js';
+import type { Inspections } from './inspections.js';
 import type { Mandates } from './mandates.js';
 import { system, type Deal, type MessageKind, type Room, type User } from './room.js';
 import { maskContacts, withoutContacts } from './text.js';
 
-const { deals: d, dealParticipants: p, dealMessages: msg, bids: b, inspections: v } = schema;
+const { deals: d, dealParticipants: p, dealMessages: msg, bids: b } = schema;
 export type Message = typeof msg.$inferSelect;
 const ENDED = [...TERMINAL];
 /** T30 may close these. */
@@ -27,7 +28,7 @@ const BEFORE_PAYMENT: readonly string[] = [...BEFORE_APPROVAL, 'AWAITING_PAYMENT
 const UNPAID_ENDINGS: readonly string[] = ['CLOSED_PASSED', 'CLOSED_BEFORE_PAYMENT', 'PAYMENT_EXPIRED'];
 
 /** Opening a deal, talking in it, and leaving it. */
-export const createDeals = (ctx: AppContext, room: Room, mandates: Mandates) => {
+export const createDeals = (ctx: AppContext, room: Room, mandates: Mandates, visits: Inspections) => {
   const openOnListing = async (listingId: Uuid, tx?: Tx) =>
     (await ctx.db.on(tx).select({ id: d.id, status: d.status, renterId: d.renterId }).from(d).where(and(eq(d.listingId, listingId), notInArray(d.status, ENDED))).orderBy(d.id)).map((r) => ({ ...r, status: r.status as DealStatus }));
   const hasPass = async (renterId: Uuid) => (await ctx.ports.entitlements.can(renterId, 'early_access', ctx.clock.now())).allowed;
@@ -90,11 +91,9 @@ export const createDeals = (ctx: AppContext, room: Room, mandates: Mandates) => 
 
   // ── Going on, or leaving ────────────────────────────────────
   /** No offer or visit outlives its deal. Cancelling a confirmed visit also hides the address again. */
-  const closeOut = async (tx: Tx, dealId: Uuid) => {
-    const now = ctx.clock.now();
-    await q(tx).update(b).set({ status: 'closed' }).where(and(eq(b.dealId, dealId), eq(b.status, 'active')));
-    await q(tx).update(v).set({ status: 'completed', completedAt: now }).where(and(eq(v.dealId, dealId), eq(v.status, 'confirmed'), lte(v.endsAt, now)));
-    await q(tx).update(v).set({ status: 'cancelled' }).where(and(eq(v.dealId, dealId), inArray(v.status, ['requested', 'suggested', 'confirmed'])));
+  const closeOut = async (tx: Tx, deal: Deal) => {
+    await q(tx).update(b).set({ status: 'closed' }).where(and(eq(b.dealId, deal.id), eq(b.status, 'active')));
+    await visits.closeAll(tx, deal);
   };
   const proceed = async (tx: Tx, actor: User, dealId: Uuid, expectedVersion?: number): Promise<Deal> => {
     const deal = await room.lock(tx, dealId);
@@ -109,7 +108,7 @@ export const createDeals = (ctx: AppContext, room: Room, mandates: Mandates) => 
     await room.authorize(actor, 'deal.decide', deal, { tx });
     const said = withoutContacts(reason);
     await ctx.transitionDeal(tx, { dealId, event: 'pass', actor, context: said ? { reason: said } : {}, ...(expectedVersion === undefined ? {} : { expectedVersion }) });
-    await closeOut(tx, dealId);
+    await closeOut(tx, deal);
     await room.addMessage(tx, deal, { kind: 'system', payload: { event: 'renter_passed' } });
     return room.get(dealId, tx);
   };
@@ -124,7 +123,7 @@ export const createDeals = (ctx: AppContext, room: Room, mandates: Mandates) => 
       if (status && ['archived', 'rejected', 'let'].includes(status)) {
         if (!BEFORE_APPROVAL.includes(deal.status)) return;
         await ctx.transitionDeal(tx, { dealId: id, event: 'listing_closed', actor: system('deals.listing_closed'), context: { reason: status } });
-        await closeOut(tx, id);
+        await closeOut(tx, deal);
         await room.addMessage(tx, deal, { kind: 'system', payload: { event: 'home_no_longer_available' } });
         return;
       }
@@ -169,6 +168,6 @@ export const createDeals = (ctx: AppContext, room: Room, mandates: Mandates) => 
   /** The latest, because a landlord who turns the final terms down sends the deal back to bidding. */
   const acceptedBid = async (dealId: Uuid, tx?: Tx) => { const [x] = await ctx.db.on(tx).select().from(b).where(and(eq(b.dealId, dealId), eq(b.status, 'accepted'))).orderBy(desc(b.number)).limit(1); return x ? { annualRent: x.annualRent, moveInOn: x.moveInOn } : null; };
 
-  return { open, openFromLead, openOnListing, write, send, messages, messagesForCase, systemMessage, closeOut, proceed, pass, followListing, followPass, list, isParty, openDealIds, getBid, acceptedBid };
+  return { open, openFromLead, openOnListing, write, send, messages, messagesForCase, systemMessage, proceed, pass, followListing, followPass, list, isParty, openDealIds, getBid, acceptedBid };
 };
 export type Deals = ReturnType<typeof createDeals>;

@@ -10,6 +10,7 @@ import type { Sent } from './people.js';
 export const PITCH = 'I have let twelve homes on this street and can show yours every day.';
 /** The clock starts on 14 December 2026. */
 export const offerBody = (naira: number, more: object = {}) => ({ annual_rent: naira * 100, move_in_on: '2027-01-15', reply_within_hours: 48, ...more });
+export const WEDNESDAY = '2026-12-16T10:00:00.000Z';
 type User = { id: Uuid; token: string };
 type HomeSet = NonNullable<Parameters<ReturnType<typeof useHomes>['live']>[1]>;
 
@@ -36,6 +37,11 @@ export const useRooms = (o: HarnessOptions = {}) => {
       const mandate = (await ok(p.post(`/v1/applications/${await r.offered(agent, home)}/accept`, {}, agent.token))).mandate;
       return { ...home, agent, mandateId: mandate.id as Uuid };
     },
+    /** Shows homes Monday to Saturday, 09:00 to 18:00 in Lagos. */
+    async hours(userId: Uuid) { await db().insert(schema.inspectionHours).values([1, 2, 3, 4, 5, 6].map((weekday) => ({ userId, weekday, opens: '09:00', closes: '18:00' }))); },
+    /** A visit asked for on Wednesday 16 December, 11:00 in Lagos unless told otherwise. */
+    async visit(d: { dealId: Uuid; renter: User }, startsAt = WEDNESDAY) { return (await ok(p.post(`/v1/deals/${d.dealId}/inspections`, { starts_at: startsAt }, d.renter.token))).id as Uuid; },
+    act: (id: Uuid, what: string, token: string, body: object = {}) => p.post(`/v1/inspections/${id}/${what}`, body, token),
     /** A deal opened with a question. */
     async asked(home: { id: Uuid }, renter?: User) {
       const by = renter ?? (await t.user('renter'));
