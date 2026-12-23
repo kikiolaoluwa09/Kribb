@@ -129,6 +129,10 @@ export interface paths {
                                 pay_by_hours: number;
                                 early_access_hours: number;
                             };
+                            listing_features: {
+                                code: string;
+                                label: string;
+                            }[];
                             terms_versions: {
                                 terms: string;
                                 privacy: string;
@@ -3042,6 +3046,820 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a draft */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string | null;
+                        description?: string | null;
+                        /** @description Codes from listing_features in /v1/config */
+                        features?: string[];
+                        /** @description 0 is a studio, 4 means 4 or more */
+                        bedrooms?: number | null;
+                        bathrooms?: number | null;
+                        floor_area_m2?: number | null;
+                        annual_rent?: number | null;
+                        caution_deposit?: 0;
+                        /** @description Never shown to anyone but the landlord */
+                        private_minimum?: number | null;
+                        open_to_offers?: boolean;
+                        available_from?: string | null;
+                        address_line?: string | null;
+                        area_id?: string | null;
+                        pin?: {
+                            lat: number;
+                            lng: number;
+                        } | null;
+                        showing_mode?: ("agent" | "direct") | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ListingState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The owner’s side of a listing */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnListing"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Archive a listing
+         * @description Refused once an offer has been accepted.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Save changes
+         * @description Send the version you last saw in If-Match. A new rent or address sends a live listing back for review. An agent may change only what the mandate covers.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string | null;
+                        description?: string | null;
+                        /** @description Codes from listing_features in /v1/config */
+                        features?: string[];
+                        /** @description 0 is a studio, 4 means 4 or more */
+                        bedrooms?: number | null;
+                        bathrooms?: number | null;
+                        floor_area_m2?: number | null;
+                        annual_rent?: number | null;
+                        caution_deposit?: 0;
+                        /** @description Never shown to anyone but the landlord */
+                        private_minimum?: number | null;
+                        open_to_offers?: boolean;
+                        available_from?: string | null;
+                        address_line?: string | null;
+                        area_id?: string | null;
+                        pin?: {
+                            lat: number;
+                            lng: number;
+                        } | null;
+                        showing_mode?: ("agent" | "direct") | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnListing"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/v1/me/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My homes, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "created_at";
+                    status?: "draft" | "in_review" | "changes_requested" | "rejected" | "live" | "paused" | "on_hold" | "unavailable" | "let" | "archived";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "in_review" | "changes_requested" | "rejected" | "live" | "paused" | "on_hold" | "unavailable" | "let" | "archived";
+                                pause_reason: string | null;
+                                version: number;
+                                /** @description Approved, and will go live when an agent is appointed */
+                                waiting_for_agent: boolean;
+                                title: string | null;
+                                area: components["schemas"]["Area"] | null;
+                                annual_rent: components["schemas"]["Money"] | null;
+                                bedrooms: number | null;
+                                cover_url: string | null;
+                                published_at: string | null;
+                                availability_stage: ("nudged" | "stale") | null;
+                                /** Format: date-time */
+                                created_at: string;
+                            }[];
+                            next_cursor: string | null;
+                            /** @description Homes counted against the live limit */
+                            live: {
+                                used: number;
+                                limit: number | null;
+                                plan: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/listings/active-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose which homes use the plan’s live places
+         * @description The others are paused, not removed. Homes in a deal must stay in the list.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        listing_ids: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["ListingState"][];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/media/upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A link to send one photo, video or document to
+         * @description Send the file with PUT. Then list a photo in media/order, or name a document in documents, to start its checks. A video needs no further call. Documents are for the landlord only.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "photo";
+                        /** @enum {string} */
+                        content_type: "image/jpeg" | "image/png" | "image/heic";
+                        size: number;
+                        room_label: string;
+                        /**
+                         * Format: uuid
+                         * @description To send a failed or unfinished photo again
+                         */
+                        media_id?: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "video";
+                        /** @enum {string} */
+                        content_type: "video/mp4" | "video/quicktime";
+                        size: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "document";
+                        /** @enum {string} */
+                        content_type: "application/pdf" | "image/jpeg" | "image/png";
+                        size: number;
+                        /** Format: uuid */
+                        media_id?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            media_id: string;
+                            upload_url: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/media/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the photos and their order
+         * @description The first is the cover. List every photo; one listed for the first time is taken as sent, and its checks start.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        photos: {
+                            /** Format: uuid */
+                            id: string;
+                            room_label?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnListing"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/media/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a photo or the video */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    mediaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in a document that was uploaded
+         * @description Only reviewers see it. Renters see what was checked and when. A utility bill needs issued_on, within the last 3 months.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "ownership" | "landlord_id" | "utility_bill";
+                        /** Format: uuid */
+                        media_id: string;
+                        /** Format: date */
+                        issued_on?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ListingState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send for review */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ListingState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find an area of Lagos by name */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Area"][];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/sms": {
         parameters: {
             query?: never;
@@ -3099,6 +3917,62 @@ export interface paths {
         trace?: never;
     };
     "/webhooks/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            received: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/video": {
         parameters: {
             query?: never;
             header?: never;
@@ -3247,6 +4121,113 @@ export interface components {
              */
             session_expires_at: string;
         };
+        AreaInput: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            lga: string;
+        };
+        HomeCheckInput: {
+            /** @enum {string} */
+            kind: "identity" | "ownership" | "landlord_id" | "utility_bill";
+            /** @description What was checked and when (R13) */
+            label: string;
+            /** Format: date-time */
+            checked_at: string;
+        };
+        HomePhotoInput: {
+            /** Format: uuid */
+            id: string;
+            room_label: string | null;
+            urls: {
+                small: string;
+                medium: string;
+                large: string;
+            };
+        };
+        ListingStateInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "draft" | "in_review" | "changes_requested" | "rejected" | "live" | "paused" | "on_hold" | "unavailable" | "let" | "archived";
+            pause_reason: string | null;
+            version: number;
+            /** @description Approved, and will go live when an agent is appointed */
+            waiting_for_agent: boolean;
+        };
+        OwnListingInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "draft" | "in_review" | "changes_requested" | "rejected" | "live" | "paused" | "on_hold" | "unavailable" | "let" | "archived";
+            pause_reason: string | null;
+            version: number;
+            /** @description Approved, and will go live when an agent is appointed */
+            waiting_for_agent: boolean;
+            title: string | null;
+            description: string | null;
+            features: string[];
+            bedrooms: number | null;
+            bathrooms: number | null;
+            floor_area_m2: number | null;
+            annual_rent: components["schemas"]["MoneyInput"] | null;
+            caution_deposit: components["schemas"]["MoneyInput"];
+            /** @description Only for the landlord */
+            private_minimum?: components["schemas"]["MoneyInput"] | null;
+            open_to_offers: boolean;
+            available_from: string | null;
+            address_line?: string | null;
+            area: components["schemas"]["AreaInput"] | null;
+            pin?: {
+                lat: number;
+                lng: number;
+            } | null;
+            public_pin: {
+                lat: number;
+                lng: number;
+            } | null;
+            showing_mode: ("agent" | "direct") | null;
+            photos: {
+                /** Format: uuid */
+                id: string;
+                room_label: string | null;
+                /** @enum {string} */
+                status: "uploading" | "processing" | "ready" | "failed";
+                reason: string | null;
+                urls: {
+                    small: string;
+                    medium: string;
+                    large: string;
+                } | null;
+            }[];
+            video: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "uploading" | "processing" | "ready" | "failed";
+                reason: string | null;
+                playback_url: string | null;
+                duration_s: number | null;
+            } | null;
+            documents?: {
+                /** @enum {string} */
+                kind: "ownership" | "landlord_id" | "utility_bill";
+                /** @enum {string} */
+                state: "missing" | "scanning" | "unreadable" | "wrong_address" | "too_old" | "in_review" | "approved" | "refused";
+                issued_on: string | null;
+            }[];
+            checks: ("identity" | "ownership" | "landlord_id" | "utility_bill")[];
+            submitted_at: string | null;
+            review_due_at: string | null;
+            review_reasons: string[];
+            review_note?: string | null;
+            published_at: string | null;
+            early_access_until: string | null;
+            availability_confirmed_at: string | null;
+            availability_stage: ("nudged" | "stale") | null;
+            /** Format: date-time */
+            created_at: string;
+        };
         ErrorInput: {
             error: {
                 /** @enum {string} */
@@ -3346,6 +4327,113 @@ export interface components {
              * @description Twelve hours after sign-in, whatever happens. Also ends after 30 idle minutes.
              */
             session_expires_at: string;
+        };
+        Area: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            lga: string;
+        };
+        HomeCheck: {
+            /** @enum {string} */
+            kind: "identity" | "ownership" | "landlord_id" | "utility_bill";
+            /** @description What was checked and when (R13) */
+            label: string;
+            /** Format: date-time */
+            checked_at: string;
+        };
+        HomePhoto: {
+            /** Format: uuid */
+            id: string;
+            room_label: string | null;
+            urls: {
+                small: string;
+                medium: string;
+                large: string;
+            };
+        };
+        ListingState: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "draft" | "in_review" | "changes_requested" | "rejected" | "live" | "paused" | "on_hold" | "unavailable" | "let" | "archived";
+            pause_reason: string | null;
+            version: number;
+            /** @description Approved, and will go live when an agent is appointed */
+            waiting_for_agent: boolean;
+        };
+        OwnListing: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "draft" | "in_review" | "changes_requested" | "rejected" | "live" | "paused" | "on_hold" | "unavailable" | "let" | "archived";
+            pause_reason: string | null;
+            version: number;
+            /** @description Approved, and will go live when an agent is appointed */
+            waiting_for_agent: boolean;
+            title: string | null;
+            description: string | null;
+            features: string[];
+            bedrooms: number | null;
+            bathrooms: number | null;
+            floor_area_m2: number | null;
+            annual_rent: components["schemas"]["Money"] | null;
+            caution_deposit: components["schemas"]["Money"];
+            /** @description Only for the landlord */
+            private_minimum?: components["schemas"]["Money"] | null;
+            open_to_offers: boolean;
+            available_from: string | null;
+            address_line?: string | null;
+            area: components["schemas"]["Area"] | null;
+            pin?: {
+                lat: number;
+                lng: number;
+            } | null;
+            public_pin: {
+                lat: number;
+                lng: number;
+            } | null;
+            showing_mode: ("agent" | "direct") | null;
+            photos: {
+                /** Format: uuid */
+                id: string;
+                room_label: string | null;
+                /** @enum {string} */
+                status: "uploading" | "processing" | "ready" | "failed";
+                reason: string | null;
+                urls: {
+                    small: string;
+                    medium: string;
+                    large: string;
+                } | null;
+            }[];
+            video: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "uploading" | "processing" | "ready" | "failed";
+                reason: string | null;
+                playback_url: string | null;
+                duration_s: number | null;
+            } | null;
+            documents?: {
+                /** @enum {string} */
+                kind: "ownership" | "landlord_id" | "utility_bill";
+                /** @enum {string} */
+                state: "missing" | "scanning" | "unreadable" | "wrong_address" | "too_old" | "in_review" | "approved" | "refused";
+                issued_on: string | null;
+            }[];
+            checks: ("identity" | "ownership" | "landlord_id" | "utility_bill")[];
+            submitted_at: string | null;
+            review_due_at: string | null;
+            review_reasons: string[];
+            review_note?: string | null;
+            published_at: string | null;
+            early_access_until: string | null;
+            availability_confirmed_at: string | null;
+            availability_stage: ("nudged" | "stale") | null;
+            /** Format: date-time */
+            created_at: string;
         };
         Error: {
             error: {

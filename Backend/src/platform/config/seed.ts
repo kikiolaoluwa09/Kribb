@@ -24,10 +24,21 @@ export const CONFIG_SEED: { [K in ConfigKey]: ConfigInput<K> } = {
   'money.maker_checker_threshold_kobo': 500_000_000,
   'payout.security_wait_hours': 48,
   'listing.min_photos': 5,
+  'listing.max_photos': 30,
+  'listing.similar': { radius_m: 5_000, rent_spread_bps: 3_000 },
+  'listing.max_saved_searches': 20,
   'listing.early_access_hours': 24,
   'listing.nudge_days': 12,
   'listing.stale_days': 14,
   'listing.pause_days': 30,
+  'listing.review_hours': { standard: 72, fast: 48 }, // A19
+  'listing.public_pin_offset_m': { min: 250, max: 350 },
+  // G-66: the spec's own list was not supplied.
+  'listing.features': [
+    ['parking', 'Parking'], ['water', 'Steady water supply'], ['borehole', 'Borehole'], ['prepaid_meter', 'Prepaid meter'], ['generator', 'Shared generator'], ['inverter', 'Inverter or solar'],
+    ['security', 'Security guard'], ['gated_estate', 'Gated estate'], ['cctv', 'CCTV'], ['air_conditioning', 'Air conditioning'], ['fitted_kitchen', 'Fitted kitchen'], ['wardrobes', 'Built-in wardrobes'],
+    ['ensuite', 'Ensuite bedrooms'], ['balcony', 'Balcony'], ['furnished', 'Furnished'], ['serviced', 'Serviced'], ['lift', 'Lift'], ['gym', 'Gym'], ['pool', 'Swimming pool'], ['pets_allowed', 'Pets allowed'],
+  ].map(([code, label]) => ({ code: code!, label: label! })),
   'mandate.offer_hours': 48,
   'mandate.default_months': 3,
   'boost.credits': [{ days: 3, credits: 1 }, { days: 7, credits: 2 }],

@@ -13,8 +13,8 @@ export interface ContractSpec {
   /** Someone else's record: another user's ID, or a user with no part in the deal. */
   outsider?: () => Promise<Call & { token: string; code: 'NOT_A_PARTY' | 'NOT_FOUND' | 'MANDATE_SCOPE' }>;
   invalid?: () => Promise<Call & { token: string }>;
-  /** For POSTs that change state. */
-  idempotent?: { otherBody: unknown };
+  /** For POSTs that change state. `emptyBody`: it takes no body, so the key is reused on another record instead. */
+  idempotent?: { otherBody: unknown } | 'emptyBody';
 }
 const code = (r: { json(): unknown }) => (r.json() as ErrorBody).error.code;
 
@@ -36,7 +36,7 @@ export const contractTests = (h: Harness, name: string, s: ContractSpec): void =
   if (s.outsider) it(`${t}${name}: refuses another person's ID`, async () => { const c = await s.outsider!(); expect(code(await send(c))).toBe(c.code); });
   if (s.invalid) it(`${t}[ERR VALIDATION_FAILED] ${name}: rejects bad input`, async () => { const r = await send(await s.invalid!()); expect([r.statusCode, code(r)]).toEqual([400, 'VALIDATION_FAILED']); });
   if (s.idempotent) {
-    const { otherBody } = s.idempotent;
+    const other = (c: Call): Call => (s.idempotent === 'emptyBody' ? { ...c, url: c.url.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/, crypto.randomUUID()) } : { ...c, body: (s.idempotent as { otherBody: unknown }).otherBody });
     it(`${t}${name}: the same key and body returns the first result`, async () => {
       const c = await s.happy();
       const key = { 'idempotency-key': crypto.randomUUID() };
@@ -49,7 +49,7 @@ export const contractTests = (h: Harness, name: string, s: ContractSpec): void =
       const c = await s.happy();
       const key = { 'idempotency-key': crypto.randomUUID() };
       await send(c, key);
-      const r = await send({ ...c, body: otherBody }, key);
+      const r = await send({ ...c, ...other(c) }, key);
       expect([r.statusCode, code(r)]).toEqual([409, 'IDEMPOTENCY_CONFLICT']);
     });
   }

@@ -1,5 +1,6 @@
 import type { KribbModule } from '../context.js';
 import { authModule } from './auth/index.js';
+import { listingsModule } from './listings/index.js';
 
 /** Prompts 01 to 12 each add one line here. */
-export const modules: readonly KribbModule[] = [authModule];
+export const modules: readonly KribbModule[] = [authModule, listingsModule];

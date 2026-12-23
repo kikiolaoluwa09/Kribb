@@ -188,6 +188,28 @@ export interface ApprovalView { id: Uuid; kind: string; payload: unknown; status
 /** Maker-checker requests. Bound by 12. */
 export interface ApprovalPort { get(id: Uuid, tx?: Tx): Promise<ApprovalView | null> }
 
+// ── Additions by prompt 02 (additive; see docs/handoff.md) ──
+export interface RenterPreferences { areaIds: Uuid[]; budgetMin: Kobo | null; budgetMax: Kobo | null; bedrooms: number[] }
+export interface IdentityPort {
+  /** For the renter's own ranking only. It ignores the sharing choice, so never show it to anyone else. */
+  preferences(userId: Uuid): Promise<RenterPreferences | null>;
+}
+export interface SponsoredPort {
+  /** Every listing with a running boost, wherever it is. Discovery filters these itself. */
+  boostedIds(at: Date): Promise<Uuid[]>;
+}
+export interface DealPort {
+  /** Deals on a listing that haven't ended. */
+  openOnListing(listingId: Uuid, tx?: Tx): Promise<{ id: Uuid; status: DealStatus; renterId: Uuid }[]>;
+}
+export interface ListingPort {
+  /**
+   * Call in the transaction that starts, changes or ends a mandate. It copies the agent and commission that prices in search
+   * are worked out from. goLiveIfApproved() does this too; `mandate.ended` is also handled, as a safety net.
+   */
+  mandateChanged(id: Uuid, tx: Tx): Promise<void>;
+}
+
 /** Prompt 01 binds the real one. Until then every call is unauthenticated. */
 export interface Session { actor: Extract<Actor, { type: 'user' | 'staff' }>; accountStatus: string }
 export interface SessionPort {

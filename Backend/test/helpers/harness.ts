@@ -53,7 +53,7 @@ export const useHarness = (o: HarnessOptions = {}): Harness => {
       clock: h.clock, storage: h.storage, ...(o.logger ? { logger: o.logger } : {}), fakes: { payment: h.partner, sms: h.sms, identity: h.identity, email: h.email, ...o.fakes }, backoffScale: 0.0001, ...(o.heartbeatMs ? { heartbeatMs: o.heartbeatMs } : {}),
     });
     h.make = createFactories(h.ctx.db);
-    if (o.bindWorld !== false) { h.world.bind(h.ctx); if (!o.realSessions) h.ctx.bindPort('sessions', h.sessions); }
+    if (o.bindWorld !== false) { h.world.bind(h.ctx, modules.some((m) => m.name === 'listings') ? ['listings'] : []); if (!o.realSessions) h.ctx.bindPort('sessions', h.sessions); }
     if (o.workers) { await h.ctx.queues.startWorkers(); h.ctx.events.start(); }
     if (o.http) {
       h.app = await buildApp(h.ctx, modules);
