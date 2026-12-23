@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, exists, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Actor, DealStatus, DealView, ListingForDeal, MandateView, Role, Tx, Uuid } from '../../contracts/index.js';
 import type { AppContext } from '../../context.js';
 import { mayShowAddress } from '../../policies/disclosure.js';
@@ -100,10 +100,14 @@ export const createRoom = (ctx: AppContext) => {
    * Refuses a step towards a tenancy while the home is under a scam report (E21) or held for another renter (R18).
    * The listing is asked as well as the deal, because the event that marks the deal arrives a moment later.
    */
-  const assertCanMove = async (deal: Deal, tx: Tx): Promise<ListingForDeal> => {
+  const assertNotReported = async (deal: Deal, tx: Tx): Promise<ListingForDeal> => {
     const listing = await ctx.ports.listings.getForDeal(deal.listingId, tx);
     if (deal.heldForReportAt || listing?.pauseReason === 'report') throw fail('STATE_CHANGED', { current_state: deal.status, held_for_report: true });
     if (!listing || ['archived', 'rejected', 'let'].includes(listing.status)) throw fail('STATE_CHANGED', { current_state: deal.status, listing: 'closed' });
+    return listing;
+  };
+  const assertCanMove = async (deal: Deal, tx: Tx): Promise<ListingForDeal> => {
+    const listing = await assertNotReported(deal, tx);
     // This deal's own hold isn't another renter's.
     if ((listing.status === 'on_hold' || listing.status === 'unavailable') && ['INQUIRY', 'NEGOTIATING', 'TERMS_PENDING_LANDLORD'].includes(deal.status)) throw fail('LISTING_HELD');
     return listing;
@@ -128,6 +132,6 @@ export const createRoom = (ctx: AppContext) => {
     return ctx.ports.listings.exactLocation(deal.listingId).catch((e: unknown) => { if ((e as { code?: string }).code === 'NOT_FOUND') return null; throw e; });
   };
 
-  return { today, inForce, inForceSql, activeMandate, hosted, dealMandate, agentKeeps, find, get, lock, participants, parties, audience, authorize, approver, assertCanMove, addMessage, exactPlace, isLive: isNull(p.accessEndedAt) };
+  return { today, inForce, inForceSql, activeMandate, hosted, dealMandate, agentKeeps, find, get, lock, participants, parties, audience, authorize, approver, assertNotReported, assertCanMove, addMessage, exactPlace };
 };
 export type Room = ReturnType<typeof createRoom>;

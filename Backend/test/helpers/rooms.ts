@@ -34,6 +34,17 @@ export const useRooms = (o: HarnessOptions = {}) => {
       const mandate = (await ok(p.post(`/v1/applications/${await r.offered(agent, home)}/accept`, {}, agent.token))).mandate;
       return { ...home, agent, mandateId: mandate.id as Uuid };
     },
+    /** A deal opened with a question. */
+    async asked(home: { id: Uuid }, renter?: User) {
+      const by = renter ?? (await t.user('renter'));
+      const deal = await ok(p.post(`/v1/homes/${home.id}/deals`, { kind: 'question', message: 'Is it still free?' }, by.token));
+      return { renter: by, dealId: deal.id as Uuid };
+    },
+    /** A home its landlord shows, or its agent, with a renter already asking. */
+    async direct(set: HomeSet = {}) { const owner = await t.landlord(); const id = await t.live(owner.id, set); return { owner, id, ...(await r.asked({ id })) }; },
+    async withAgent(set: HomeSet = {}) { const home = await r.managed(set); return { ...home, ...(await r.asked(home)) }; },
+    deal: async (id: Uuid) => (await db().select().from(schema.deals).where(eq(schema.deals.id, id)))[0]!,
+    view: async (id: Uuid, token: string): Promise<Record<string, any>> => (await ok(p.get(`/v1/deals/${id}`, token))) as Record<string, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
     application: async (id: Uuid) => (await db().select().from(schema.mandateApplications).where(eq(schema.mandateApplications.id, id)))[0]!,
   };
   return r;
