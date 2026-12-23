@@ -1,5 +1,6 @@
 import type { AppContext } from '../../context.js';
 import { createAccounts } from './accounts.js';
+import { createChecks } from './checks.js';
 import { createKeyed } from './keyed.js';
 import { createNumberChange } from './number-change.js';
 import { createProfiles } from './profiles.js';
@@ -15,7 +16,7 @@ export const createServices = (ctx: AppContext) => {
   const otp = createOtp(ctx, limits);
   const accounts = createAccounts(ctx, sessions);
   return {
-    ctx, limits, tokens, sessions, otp, accounts, keyed: createKeyed(ctx), profiles: createProfiles(ctx, accounts),
+    ctx, limits, tokens, sessions, otp, accounts, keyed: createKeyed(ctx), profiles: createProfiles(ctx, accounts), checks: createChecks(ctx),
     numberChange: createNumberChange(ctx, { otp, accounts, sessions }),
   };
 };

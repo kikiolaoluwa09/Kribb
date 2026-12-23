@@ -70,6 +70,8 @@ const EXPECTED: Record<Action, string> = {
   'account.data_request':         'Own Own Own Own  -   -   -   -   -   -',
   'config.propose':               '-   -   -   -    -   -   -   -   -   Y',
   'config.approve':               '-   -   -   -    -   -   -   -   -   Y',
+  'verification.review':          '-   -   -   -    -   -   Y   -   -   -',
+  'staff.reset_totp':             '-   -   -   -    -   -   -   -   -   Y',
 };
 
 describe('permission matrix (4.3)', () => {
