@@ -14,6 +14,7 @@ export default defineConfig({
       thresholds: {
         lines: 60,
         'src/platform/money/**': { lines: 80 }, 'src/domain/**': { lines: 80 }, 'src/policies/**': { lines: 80 },
+        'src/modules/payments/**': { lines: 80 },
       },
     },
   },

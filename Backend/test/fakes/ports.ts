@@ -1,5 +1,8 @@
-import type { ApprovalView, BidView, CaseDecisionView, Kobo, DealStatus, ListingForDeal, MandateView, Ports, Uuid } from '../../src/contracts/index.js';
+import { eq } from 'drizzle-orm';
+import type { ApprovalView, BidView, CaseDecisionView, CaseKind, Kobo, DealStatus, ListingForDeal, MandateView, Ports, Uuid } from '../../src/contracts/index.js';
 import type { AppContext } from '../../src/context.js';
+import { q, schema } from '../../src/platform/db/index.js';
+import { newId } from '../../src/platform/ids.js';
 import { ZERO, kobo } from '../../src/platform/money/index.js';
 
 /** Facts the deal guards ask other modules for. Tests set these directly; anything unset is the safe answer. */
@@ -22,6 +25,9 @@ export class World {
   caseBlocks = false;
   decisions = new Map<Uuid, CaseDecisionView>();
   approvals = new Map<Uuid, ApprovalView>();
+  /** Open cases by deal, until 06. `touched`: someone has written in it, so it can't close by itself (G-03). */
+  cases = new Map<Uuid, { id: Uuid; kind: CaseKind; touched: boolean }>();
+  caseFails = false;
 
   readonly ports: Pick<Ports, 'listings' | 'mandates' | 'inspections' | 'deals' | 'payoutAccounts' | 'terms' | 'payments' | 'cases' | 'approvals'> = {
     listings: partial<Ports['listings']>({
@@ -44,7 +50,22 @@ export class World {
       buildForDeal: async (dealId) => { if (this.termsFail) throw new Error('terms could not be built'); this.termsBuilt.push(dealId); return { dealId, version: 1, status: 'pending_landlord', lines: [], renterTotal: kobo(0), landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null }; },
     }),
     payments: partial<Ports['payments']>({ heldForDeal: async () => this.held }),
-    cases: partial<Ports['cases']>({ blocksRelease: async () => this.caseBlocks, getDecision: async (id) => this.decisions.get(id) ?? null }),
+    cases: partial<Ports['cases']>({
+      blocksRelease: async (dealId) => this.caseBlocks || this.cases.has(dealId), blockingKinds: async (dealId) => { const c = this.cases.get(dealId); return c ? [c.kind] : []; },
+      open: async (i, tx) => {
+        if (this.caseFails) throw new Error('cases are down');
+        const id = newId();
+        await q(tx).insert(schema.cases).values({ id, reference: id, kind: i.kind, status: 'awaiting_reply', dealId: i.dealId ?? null, subjectUserId: i.subjectUserId ?? null });
+        if (i.dealId) this.cases.set(i.dealId, { id, kind: i.kind, touched: false });
+        return id;
+      },
+      autoCloseMoveInCase: async (dealId, tx) => {
+        const c = this.cases.get(dealId);
+        if (c?.kind !== 'move_in_unconfirmed' || c.touched) return false;
+        await q(tx).update(schema.cases).set({ status: 'closed' }).where(eq(schema.cases.id, c.id));
+        return this.cases.delete(dealId);
+      },
+      getDecision: async (id) => this.decisions.get(id) ?? null }),
     approvals: { get: async (id) => this.approvals.get(id) ?? null },
   };
   /** `skip` names the ports a real module under test has already bound. */
