@@ -104,3 +104,24 @@ Each choice moves no money and reveals nothing. "For" names the work that has to
 | G-79 | FR-5.6 | A saved home that is paused may have edits nobody has reviewed. | Saved homes are shown from the published version. | – |
 | G-80 | FR-4.4 | "Views" and "enquiries" aren't defined. | One view a day for each renter, counted under a one-way code. A deal's first question or visit request is one enquiry, and its first offer one offer. | – |
 | G-81 | FR-5.7 | Daily alerts could make a pass holder miss the head start they paid for. | During early access they are told at once, whichever mode they chose, and not again later. | Notifications (10) |
+
+## Found while building the deal room (prompt 03)
+
+| Gap | Spec | Problem | What is built | For |
+|---|---|---|---|---|
+| G-82 | FR-8.2, FR-8.3 | An agent has one application for each home, but a landlord may want to ask again after an offer lapsed or was declined. | An invitation reuses the application. The agent can't apply a second time. | – |
+| G-83 | FR-9.2 | It isn't said whether a newly appointed agent joins deals that are already open. | They don't. They join deals opened from then on. | Product: confirm |
+| G-84 | 6.4 | The end date of a mandate could be its last day or the day after it. | It is the last day. Every check goes by date, so it ends at midnight in Lagos even if the job is late. | – |
+| G-85 | 4.3 | The permission table says who may accept an offer, but not that a renter accepts a counter. | A row of its own, `counter.accept`: renters only. An agent gets `ONLY_LANDLORD_ACCEPTS` for any bid. | – |
+| G-86 | FR-8.7 | "Hosted a completed inspection before the end" depends on a job that runs up to an hour or more later. | A confirmed visit that finished before the mandate did counts, unless someone reported a no-show. `MandatePort.forDeal` works it out from the records each time. | Terms (04) |
+| G-87 | E7 | Nothing says who answers visits when the agent leaves. | The landlord. A confirmed visit stays confirmed. | – |
+| G-88 | 8.7 | `BID_NOT_ACTIVE` and `OFFER_EXPIRED` both describe an expired bid. | Always `OFFER_EXPIRED` once the time has passed, before the job and after it. `BID_NOT_ACTIVE` is for the rest. | App |
+| G-89 | FR-9.8 | Chat stays readable for 90 days after a pass, but other endings aren't mentioned. | The same for every deal closed without a payment. Then the messages answer `NOT_FOUND`. The rows are kept. | Privacy (11): delete them |
+| G-90 | E21 | "Forward steps" aren't listed. | Offers, accepting, going ahead, and asking for, confirming, suggesting or moving a visit. Leaving, cancelling, declining and talking still work. The listing is asked too, so there is no moment before the event arrives. | – |
+| G-91 | FR-9.6 | A determined person can always find a way round masking, for example by splitting a number over two messages. | Runs of 10 or more digits are hidden, in figures, words or other scripts. Prices, dates and times are left. Pitches, notes and reasons are masked too, and there the original isn't kept. | Operations: watch `kribb_masked_messages_total` |
+| G-92 | R22 | Nothing says what happens when a host has set no hours. | No free times, so no visits can be booked. | App: ask hosts for their hours |
+| G-93 | FR-10.4 | A visit moved by the host goes back to `requested`, and the host is also the one who confirms it. | Built as written. To ask the renter to agree to a time, the host suggests one. | Product: confirm |
+| G-94 | FR-10.5 | It isn't said who may report a no-show, or what it does to the address. | Each side can only say that the other didn't come, from the start until an hour after the end. The renter still sees the address, because the visit was confirmed. The visit doesn't count as completed. | Product: confirm |
+| G-95 | A18 | "18:00 the day before, or 2 hours after the request if sooner" would, read literally, always give 2 hours. | 18:00 the day before, unless that is less than 2 hours away or already gone. Then 2 hours after the request. | Product: confirm |
+| G-96 | 8.3 | `near` in `GET /v1/me/free-times` isn't defined. | A moment in time. The answer is the agent's six closest free times within a week of it. | App |
+| G-97 | 16.x | The text of R11 and R24, W2, W3 and the FR-8 to FR-10 items wasn't available, only their numbers. | Test titles carry them by topic: R11 on one mandate for each home, R24 on the rules for a bid's date and reply time. **Check them against the specification.** | Owner |

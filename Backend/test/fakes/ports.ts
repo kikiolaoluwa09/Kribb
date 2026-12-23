@@ -16,6 +16,8 @@ export class World {
   openDeals: { id: Uuid; listingId: Uuid; renterId: Uuid; status: DealStatus }[] = [];
   freezes: { userId: Uuid; until: Date }[] = [];
   agreedTerms: { version: number; renterTotal: Kobo } | null = null;
+  termsBuilt: Uuid[] = [];
+  termsFail = false;
   held: Kobo = ZERO;
   caseBlocks = false;
   decisions = new Map<Uuid, CaseDecisionView>();
@@ -28,7 +30,7 @@ export class World {
     }),
     mandates: { active: async () => this.mandate, forDeal: async () => this.dealMandate ?? this.mandate, activeListingIds: async () => this.activeListings },
     inspections: {
-      hasConfirmed: async () => this.inspection !== 'none', hasConfirmedOnDeal: async () => this.inspection !== 'none', hasCompletedOnDeal: async () => this.inspection === 'completed',
+      hasConfirmed: async () => this.inspection !== 'none', hasConfirmedOnDeal: async () => this.inspection !== 'none', hasCompletedOnDeal: async () => this.inspection === 'completed', forViewer: async () => null,
     },
     deals: partial<Ports['deals']>({
       openOnListing: async (id) => this.openDeals.filter((d) => d.listingId === id), openDealIds: async (user) => this.openDeals.filter((d) => d.renterId === user).map((d) => d.id),
@@ -37,6 +39,8 @@ export class World {
     payoutAccounts: partial<Ports['payoutAccounts']>({ hasActive: async () => this.payoutAccountActive, freezeChanges: async (userId, until) => { this.freezes.push({ userId, until }); } }),
     terms: partial<Ports['terms']>({
       agreed: async (dealId) => this.agreedTerms && { dealId, ...this.agreedTerms, status: 'agreed', lines: [], landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null },
+      // Until 04. Counts the calls, and can fail like the real one.
+      buildForDeal: async (dealId) => { if (this.termsFail) throw new Error('terms could not be built'); this.termsBuilt.push(dealId); return { dealId, version: 1, status: 'pending_landlord', lines: [], renterTotal: kobo(0), landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null }; },
     }),
     payments: partial<Ports['payments']>({ heldForDeal: async () => this.held }),
     cases: partial<Ports['cases']>({ blocksRelease: async () => this.caseBlocks, getDecision: async (id) => this.decisions.get(id) ?? null }),

@@ -49,6 +49,19 @@ export const CONFIG_KEYS = {
   'listing.features': z.array(z.strictObject({ code: z.string().regex(/^[a-z0-9_]{2,40}$/), label: z.string().min(2).max(60) })),
   'mandate.offer_hours': count,
   'mandate.default_months': count,
+  'mandate.max_months': z.int().min(1).max(60),
+  /** Days before a mandate ends that both sides are told. */
+  'mandate.expiry_notice_days': count,
+  /** Days a chat stays readable after a deal closes without payment. */
+  'deal.chat_days_after_close': count,
+  /** Days from today that an offer's move-in date may fall on. */
+  'bid.move_in_days': z.strictObject({ min: count, max: count }).refine((v) => v.min <= v.max, 'min must not be above max'),
+  'bid.remind_hours': count,
+  'inspection.rules': z.strictObject({
+    grid_minutes: z.int().min(5).max(60), duration_minutes: z.int().min(15).max(240), min_notice_minutes: count, max_days_ahead: z.int().min(1).max(90),
+    /** For a request made too late for 18:00 the day before (A18). */
+    late_reply_minutes: z.int().min(5), complete_after_minutes: count, max_suggestions: z.int().min(1).max(10),
+  }),
   'boost.credits': z.array(z.strictObject({ days: count, credits: count })),
   'boost.max_sponsored_ratio': z.strictObject({ sponsored: count, of: count }),
   'vat.rate_bps': rate,

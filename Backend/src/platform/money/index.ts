@@ -30,6 +30,7 @@ export const sum = (parts: readonly Kobo[]): Kobo => add(...parts);
 export const subtract = (a: Kobo, b: Kobo): Kobo => kobo(a - b);
 export const negate = (a: Kobo): Kobo => kobo(0 - a);
 export const minKobo = (a: Kobo, b: Kobo): Kobo => (a < b ? a : b);
+export const minBps = (a: Bps, b: Bps): Bps => (a < b ? a : b);
 
 /** floor((n + d/2) / d) for non-negative n: round half up. */
 const divHalfUp = (n: bigint, d: bigint): bigint => (2n * n + d) / (2n * d);

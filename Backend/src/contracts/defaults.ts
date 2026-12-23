@@ -45,6 +45,8 @@ export const createDefaultPorts = (d: { db: Db; crypto: Crypto; config: Config; 
       revealPhone: (id) => phoneOf(id),
       maskedPhone: async (id) => maskPhone(await phoneOf(id)),
       preferences: async () => null,
+      inspectionHours: async () => ({ gapMinutes: 30, hours: [] }),
+      agentAreas: async () => [],
       contactChannels: async (id) => ({
         email: (await one(eq(users.id, id)))?.email ?? null,
         pushTokens: (await d.db.primary.select().from(devices).where(eq(devices.userId, id))).flatMap((x) => (x.pushToken ? [{ deviceId: x.id, token: x.pushToken }] : [])),
@@ -61,7 +63,7 @@ export const createDefaultPorts = (d: { db: Db; crypto: Crypto; config: Config; 
     listings: notBound<ListingPort>('listings'),
     sponsored: { activeBoosts: async () => new Set(), boostedIds: async () => [] },
     mandates: { active: async () => null, forDeal: async () => null, activeListingIds: async () => [] },
-    inspections: { hasConfirmed: async () => false, hasConfirmedOnDeal: async () => false, hasCompletedOnDeal: async () => false },
+    inspections: { hasConfirmed: async () => false, hasConfirmedOnDeal: async () => false, hasCompletedOnDeal: async () => false, forViewer: async () => null },
     deals: notBound<DealPort>('deals', { get: async () => null, isParty: async () => null, acceptedBid: async () => null, getBid: async () => null, openDealIds: async () => [], openOnListing: async () => [] }),
     terms: notBound<TermsPort>('terms'),
     payments: notBound<PaymentsPort>('payments'),

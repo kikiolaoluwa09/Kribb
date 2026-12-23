@@ -14,6 +14,9 @@ const define = <S extends z.ZodRawShape>(shape: S, client?: Definition<z.ZodObje
   ({ schema: z.strictObject(shape), ...(client ? { client } : {}) }) as Definition<z.ZodObject<S, z.core.$strict>>;
 const everyone = <F extends string>(...fields: F[]) => ({ renter: fields, landlord: fields, agent: fields });
 const status = z.enum(DEAL_STATUSES);
+const bidFields = { deal_id: id, bid_id: id, number: z.int(), side: z.enum(['renter', 'landlord_side']) };
+const visitFields = { deal_id: id, inspection_id: id, starts_at: z.iso.datetime() };
+const VISIT = ['deal_id', 'inspection_id', 'starts_at'] as const;
 
 export const EVENTS = {
   'deal.state_changed': define({ deal_id: id, reference: z.string(), event: z.string(), from: status.nullable(), to: status, version: z.int() }, everyone('deal_id', 'reference', 'from', 'to', 'version')),
@@ -62,6 +65,33 @@ export const EVENTS = {
   'saved_search.match': define({ search_id: id, user_id: id, mode: z.enum(['instant', 'daily']), listing_ids: z.array(id).min(1).max(50), total: z.int() }, { renter: ['search_id', 'mode', 'listing_ids', 'total'] }),
   /** Sent only to pass holders, while the home is still hidden from everyone else. */
   'early_access.new_home': define({ search_id: id, user_id: id, listing_id: id }, { renter: ['search_id', 'listing_id'] }),
+  // Added by prompt 03. None carries a rent, a place or anything typed by a person: the app asks for those, and is told only what it may see.
+  'mandate.applied': define({ listing_id: id, application_id: id, agent_id: id }, { landlord: ['listing_id', 'application_id', 'agent_id'] }),
+  'mandate.shortlisted': define({ listing_id: id, application_id: id }, { agent: ['listing_id', 'application_id'] }),
+  'mandate.offered': define({ listing_id: id, application_id: id, agent_id: id, expires_at: z.iso.datetime() }, { landlord: ['listing_id', 'application_id', 'agent_id', 'expires_at'], agent: ['listing_id', 'application_id', 'expires_at'] }),
+  'mandate.answered': define({ listing_id: id, application_id: id, agent_id: id, answer: z.enum(['accepted', 'declined', 'withdrawn', 'lapsed']) }, { landlord: ['listing_id', 'application_id', 'agent_id', 'answer'], agent: ['listing_id', 'application_id', 'answer'] }),
+  /** Someone else was appointed, or the landlord will let it themselves. It doesn't say which. */
+  'mandate.not_chosen': define({ listing_id: id, application_id: id }, { agent: ['listing_id', 'application_id'] }),
+  'mandate.started': define({ mandate_id: id, listing_id: id, agent_id: id, landlord_id: id, starts_on: day, ends_on: day }, { landlord: ['mandate_id', 'listing_id', 'agent_id', 'starts_on', 'ends_on'], agent: ['mandate_id', 'listing_id', 'starts_on', 'ends_on'] }),
+  'mandate.extended': define({ mandate_id: id, listing_id: id, ends_on: day }, { landlord: ['mandate_id', 'listing_id', 'ends_on'], agent: ['mandate_id', 'listing_id', 'ends_on'] }),
+  'mandate.expiring': define({ mandate_id: id, listing_id: id, ends_on: day }, { landlord: ['mandate_id', 'listing_id', 'ends_on'], agent: ['mandate_id', 'listing_id', 'ends_on'] }),
+  'bid.created': define(bidFields, everyone('deal_id', 'bid_id', 'number', 'side')),
+  'bid.accepted': define(bidFields, everyone('deal_id', 'bid_id', 'number', 'side')),
+  'bid.withdrawn': define({ ...bidFields, restored_bid_id: id.nullable() }, everyone('deal_id', 'bid_id', 'number', 'side', 'restored_bid_id')),
+  'bid.expired': define(bidFields, everyone('deal_id', 'bid_id', 'number', 'side')),
+  /** To the side that hasn't answered. */
+  'bid.expiring': define({ ...bidFields, expires_at: z.iso.datetime() }, everyone('deal_id', 'bid_id', 'number', 'side', 'expires_at')),
+  'inspection.requested': define(visitFields, everyone(...VISIT)),
+  'inspection.suggested': define(visitFields, everyone(...VISIT)),
+  'inspection.confirmed': define(visitFields, everyone(...VISIT)),
+  'inspection.declined': define(visitFields, everyone(...VISIT)),
+  'inspection.rescheduled': define(visitFields, everyone(...VISIT)),
+  'inspection.cancelled': define(visitFields, everyone(...VISIT)),
+  'inspection.lapsed': define(visitFields, everyone(...VISIT)),
+  'inspection.completed': define(visitFields, everyone(...VISIT)),
+  'inspection.no_show': define({ ...visitFields, missed_by: z.enum(['renter', 'host']) }, everyone(...VISIT, 'missed_by')),
+  /** To the renter and the person showing the home. Ask inspections.forViewer() for the place when sending. */
+  'inspection.reminder': define({ ...visitFields, when: z.enum(['day_before', 'two_hours']) }, everyone(...VISIT, 'when')),
   // Internal.
   'listing.geocode_requested': define({ listing_id: id }),
   /** A video that was too long, or deleted before anyone saw it. */

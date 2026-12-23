@@ -5807,6 +5807,2322 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/listings/{id}/mandate/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer my home to an agent I choose
+         * @description Commission comes from Kribb’s current rates. The agent has 48 hours to answer.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description The last day. Three months from today if left out
+                         */
+                        ends_on?: string;
+                        /** @description What the agent may change on the listing. May be empty */
+                        edit_scope: ("photos" | "description" | "features")[];
+                        /** Format: uuid */
+                        agent_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MandateApplicationState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/let-myself": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show my home myself, without an agent */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            live: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agents who asked for my home */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["MandateApplicant"][];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Ask to be a home’s agent
+         * @description Needs the Verified agent badge. One for each home. Contact details in the pitch are hidden.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        pitch: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MandateApplicationState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mandates/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Homes looking for an agent
+         * @description Homes in my areas come first, then the newest. No address.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "nearest";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                home: components["schemas"]["HomeBrief"];
+                                in_my_areas: boolean;
+                                other_applicants: number;
+                                my_application: ("applied" | "shortlisted" | "offered" | "accepted" | "declined" | "lapsed" | "withdrawn" | "not_chosen") | null;
+                            }[];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/applications/{id}/shortlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shortlist an agent */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MandateApplicationState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/applications/{id}/appoint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer an applicant the mandate
+         * @description They have 48 hours to accept.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description The last day. Three months from today if left out
+                         */
+                        ends_on?: string;
+                        /** @description What the agent may change on the listing. May be empty */
+                        edit_scope: ("photos" | "description" | "features")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MandateApplicationState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/applications/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take my application back */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MandateApplicationState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/applications/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the mandate
+         * @description Needs the Verified agent badge again. The home goes live if it was approved and waiting for an agent.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            application: components["schemas"]["MandateApplicationState"];
+                            mandate: components["schemas"]["Mandate"];
+                            live: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/applications/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn the mandate down */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MandateApplicationState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/mandates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My mandates */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "ends_on";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                listing_id: string;
+                                /** Format: uuid */
+                                agent_id: string;
+                                /** @enum {string} */
+                                status: "active" | "ended" | "expired";
+                                /** Format: date */
+                                starts_on: string;
+                                /** Format: date */
+                                ends_on: string;
+                                commission_bps: number;
+                                /** @enum {string} */
+                                commission_payer: "renter" | "landlord";
+                                /** @description What the agent may change on the listing. May be empty */
+                                edit_scope: ("photos" | "description" | "features")[];
+                                home: components["schemas"]["HomeBrief"] | null;
+                                agent_first_name: string | null;
+                            }[];
+                            next_cursor: string | null;
+                            /** @description For an agent, on the first page: applications and offers that didn’t become a mandate */
+                            applications: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                listing_id: string;
+                                /** @enum {string} */
+                                status: "applied" | "shortlisted" | "offered" | "accepted" | "declined" | "lapsed" | "withdrawn" | "not_chosen";
+                                offer: components["schemas"]["MandateOffer"] | null;
+                                home: components["schemas"]["HomeBrief"] | null;
+                                pitch: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mandates/{id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give the agent longer */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        ends_on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mandate"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mandates/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a mandate now
+         * @description The agent leaves my deals at once, except those where they have already hosted a visit. There they stay and still earn their commission.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mandate"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/homes/{id}/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start on a home with a question, a visit request or an offer */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "question";
+                        message: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "inspection";
+                        /** Format: date-time */
+                        starts_at: string;
+                        message?: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "offer";
+                        annual_rent: number;
+                        /**
+                         * Format: date
+                         * @description From tomorrow to 180 days ahead
+                         */
+                        move_in_on: string;
+                        note?: string;
+                        reply_within_hours: 24 | 48 | 72;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DealState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My deals
+         * @description Landlords and agents see renters with a Priority pass first.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "newest";
+                    state?: "active" | "completed";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["DealCard"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One deal, as I may see it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deal"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The chat, newest first
+         * @description Readable for 90 days after a deal closes without payment.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "newest";
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["DealMessage"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Write to everyone in the deal
+         * @description Phone numbers and bank details are hidden until payment is confirmed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DealMessage"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/bids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make an offer, or counter one
+         * @description The renter offers; the landlord or their agent counters. It replaces the offer on the table. At least 75% of the listed rent.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        annual_rent: number;
+                        /**
+                         * Format: date
+                         * @description From tomorrow to 180 days ahead
+                         */
+                        move_in_on: string;
+                        note?: string;
+                        reply_within_hours: 24 | 48 | 72;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bid: components["schemas"]["BidState"];
+                            deal: components["schemas"]["DealState"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/bids/{bidId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the other side’s price
+         * @description The renter accepts a counter; only the landlord accepts an offer. Send If-Match to be refused if the deal has moved on.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    bidId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bid: components["schemas"]["BidState"];
+                            deal: components["schemas"]["DealState"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/bids/{bidId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take my offer back
+         * @description The one before it is on the table again if it hasn’t expired.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    bidId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bid: components["schemas"]["BidState"];
+                            restored: components["schemas"]["BidState"] | null;
+                            deal: components["schemas"]["DealState"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/proceed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go ahead after seeing the home
+         * @description Send If-Match to be refused if the deal has moved on.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DealState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/pass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pass on this home
+         * @description Any visit is cancelled and any offer closed. The reason goes to Kribb, not to the landlord.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DealState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/homes/{id}/inspection-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Free times to see a home
+         * @description The next seven days, or up to 31 days at a time. Visits are free.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: date-time */
+                                at: string;
+                                display_lagos: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to see the home */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date-time
+                         * @description One of the free times
+                         */
+                        starts_at: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inspections/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a visit */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inspections/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a visit */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inspections/{id}/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest other times, up to three rounds */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        starts_at: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inspections/{id}/accept-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take one of the suggested times */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date-time
+                         * @description One of the free times
+                         */
+                        starts_at: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inspections/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a visit. It has to be confirmed again */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date-time
+                         * @description One of the free times
+                         */
+                        starts_at: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inspections/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a visit */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inspections/{id}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say the other side didn’t come */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inspections/{id}/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The visit as a calendar file
+         * @description Has the address only for someone who may see it now.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description text/calendar */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My visits on a day, and requests waiting for me
+         * @description Renters with a Priority pass come first among the requests.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            date: string;
+                            visits: components["schemas"]["AgendaItem"][];
+                            requests: components["schemas"]["AgendaItem"][];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/free-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My free times closest to a moment */
+        get: {
+            parameters: {
+                query?: {
+                    near?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: date-time */
+                                at: string;
+                                display_lagos: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/sms": {
         parameters: {
             query?: never;
@@ -6067,6 +8383,314 @@ export interface components {
              * @description Twelve hours after sign-in, whatever happens. Also ends after 30 idle minutes.
              */
             session_expires_at: string;
+        };
+        HomeBriefInput: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            area_name: string;
+            bedrooms: number | null;
+            bathrooms: number | null;
+            annual_rent: components["schemas"]["MoneyInput"] | null;
+        };
+        DealStateInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            version: number;
+        };
+        BidInput: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** @enum {string} */
+            side: "renter" | "landlord_side";
+            /** @description Made by my side */
+            mine: boolean;
+            annual_rent: components["schemas"]["MoneyInput"];
+            /** Format: date */
+            move_in_on: string;
+            note: string | null;
+            /** @enum {string} */
+            status: "active" | "superseded" | "withdrawn" | "accepted" | "expired" | "closed";
+            expires: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** @description Only for the landlord: how far below their own private minimum it is */
+            below_private_minimum?: components["schemas"]["MoneyInput"] | null;
+        };
+        InspectionInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "requested" | "suggested" | "confirmed" | "declined" | "cancelled" | "lapsed" | "completed" | "no_show";
+            starts: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            ends: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** @description Times the host offered instead */
+            suggested: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            }[];
+            decline_reason: string | null;
+            no_show_by: ("renter" | "host") | null;
+            i_am_host: boolean;
+        };
+        DealInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            version: number;
+            stage: ("inspect" | "negotiate" | "review_and_pay" | "paid_to_partner" | "move_in") | null;
+            status_label: string;
+            headline: string;
+            next_action: ("book_inspection" | "reply" | "make_offer" | "review_offer" | "approve_terms" | "agree_and_pay" | "confirm_move_in" | "respond_to_cancellation" | "respond_to_case" | "fix_payout_account" | "leave_review") | null;
+            home: components["schemas"]["HomeBriefInput"] | null;
+            /** @description Approximate for the renter until an inspection is confirmed, and again if it is cancelled or moved */
+            location: {
+                exact: boolean;
+                pin: {
+                    lat: number;
+                    lng: number;
+                } | null;
+                address_line: string | null;
+            };
+            participants: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                role: "renter" | "landlord" | "agent";
+                first_name: string | null;
+                is_me: boolean;
+                /** @description Only once payment is confirmed */
+                phone?: string;
+            }[];
+            active_bid: components["schemas"]["BidInput"] | null;
+            bids: components["schemas"]["BidInput"][];
+            inspections: components["schemas"]["InspectionInput"][];
+            terms: {
+                current_version: number | null;
+                agreed_version: number | null;
+                pay_by: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                } | null;
+            };
+            move_in_on: string | null;
+            /** @description Nothing moves forward until Kribb has finished checking this home */
+            paused_for_checks: boolean;
+            /** @description For the landlord and agent: this renter has a Priority pass */
+            priority?: boolean;
+            /** Format: date-time */
+            created_at: string;
+            closed_at: string | null;
+        };
+        DealCardInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            version: number;
+            stage: ("inspect" | "negotiate" | "review_and_pay" | "paid_to_partner" | "move_in") | null;
+            status_label: string;
+            headline: string;
+            next_action: ("book_inspection" | "reply" | "make_offer" | "review_offer" | "approve_terms" | "agree_and_pay" | "confirm_move_in" | "respond_to_cancellation" | "respond_to_case" | "fix_payout_account" | "leave_review") | null;
+            home: components["schemas"]["HomeBriefInput"] | null;
+            renter: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+            };
+            priority?: boolean;
+            paused_for_checks: boolean;
+            /** Format: date-time */
+            last_activity_at: string;
+        };
+        DealMessageInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "text" | "system" | "bid" | "inspection" | "payment" | "case";
+            sender_id: string | null;
+            text: string | null;
+            /** @description Phone or bank details were typed, and are hidden until payment is confirmed */
+            contacts_hidden: boolean;
+            payload: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            sent_at: string;
+        };
+        BidStateInput: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** @enum {string} */
+            side: "renter" | "landlord_side";
+            /** @enum {string} */
+            status: "active" | "superseded" | "withdrawn" | "accepted" | "expired" | "closed";
+            annual_rent: components["schemas"]["MoneyInput"];
+            /** Format: date */
+            move_in_on: string;
+            expires: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+        };
+        InspectionStateInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deal_id: string;
+            /** @enum {string} */
+            status: "requested" | "suggested" | "confirmed" | "declined" | "cancelled" | "lapsed" | "completed" | "no_show";
+            starts: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+        };
+        AgendaItemInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "requested" | "suggested" | "confirmed" | "declined" | "cancelled" | "lapsed" | "completed" | "no_show";
+            starts: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            ends: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** @description Times the host offered instead */
+            suggested: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            }[];
+            decline_reason: string | null;
+            no_show_by: ("renter" | "host") | null;
+            i_am_host: boolean;
+            /** Format: uuid */
+            deal_id: string;
+            home: components["schemas"]["HomeBriefInput"] | null;
+            address_line: string | null;
+            renter: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+            };
+            /** @description This renter has a Priority pass */
+            priority: boolean;
+        };
+        MandateOfferInput: {
+            /** @constant */
+            type: "non_exclusive";
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+            /** @description 1000 is 10% */
+            commission_bps: number;
+            /** @enum {string} */
+            commission_payer: "renter" | "landlord";
+            /** @description What the agent may change on the listing. May be empty */
+            edit_scope: ("photos" | "description" | "features")[];
+            /** @description When the offer lapses */
+            expires: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+        };
+        MandateApplicationStateInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listing_id: string;
+            /** @enum {string} */
+            status: "applied" | "shortlisted" | "offered" | "accepted" | "declined" | "lapsed" | "withdrawn" | "not_chosen";
+            offer: components["schemas"]["MandateOfferInput"] | null;
+        };
+        MandateApplicantInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listing_id: string;
+            /** @enum {string} */
+            status: "applied" | "shortlisted" | "offered" | "accepted" | "declined" | "lapsed" | "withdrawn" | "not_chosen";
+            offer: components["schemas"]["MandateOfferInput"] | null;
+            /** @description Null when you invited them */
+            pitch: string | null;
+            /** Format: date-time */
+            created_at: string;
+            agent: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+                last_name: string | null;
+                verified_agent: boolean;
+                rating: {
+                    average: number | null;
+                    count: number;
+                };
+            };
+        };
+        MandateInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listing_id: string;
+            /** Format: uuid */
+            agent_id: string;
+            /** @enum {string} */
+            status: "active" | "ended" | "expired";
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+            commission_bps: number;
+            /** @enum {string} */
+            commission_payer: "renter" | "landlord";
+            /** @description What the agent may change on the listing. May be empty */
+            edit_scope: ("photos" | "description" | "features")[];
         };
         AreaInput: {
             /** Format: uuid */
@@ -6476,6 +9100,314 @@ export interface components {
              * @description Twelve hours after sign-in, whatever happens. Also ends after 30 idle minutes.
              */
             session_expires_at: string;
+        };
+        HomeBrief: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            area_name: string;
+            bedrooms: number | null;
+            bathrooms: number | null;
+            annual_rent: components["schemas"]["Money"] | null;
+        };
+        DealState: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            version: number;
+        };
+        Bid: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** @enum {string} */
+            side: "renter" | "landlord_side";
+            /** @description Made by my side */
+            mine: boolean;
+            annual_rent: components["schemas"]["Money"];
+            /** Format: date */
+            move_in_on: string;
+            note: string | null;
+            /** @enum {string} */
+            status: "active" | "superseded" | "withdrawn" | "accepted" | "expired" | "closed";
+            expires: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** @description Only for the landlord: how far below their own private minimum it is */
+            below_private_minimum?: components["schemas"]["Money"] | null;
+        };
+        Inspection: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "requested" | "suggested" | "confirmed" | "declined" | "cancelled" | "lapsed" | "completed" | "no_show";
+            starts: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            ends: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** @description Times the host offered instead */
+            suggested: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            }[];
+            decline_reason: string | null;
+            no_show_by: ("renter" | "host") | null;
+            i_am_host: boolean;
+        };
+        Deal: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            version: number;
+            stage: ("inspect" | "negotiate" | "review_and_pay" | "paid_to_partner" | "move_in") | null;
+            status_label: string;
+            headline: string;
+            next_action: ("book_inspection" | "reply" | "make_offer" | "review_offer" | "approve_terms" | "agree_and_pay" | "confirm_move_in" | "respond_to_cancellation" | "respond_to_case" | "fix_payout_account" | "leave_review") | null;
+            home: components["schemas"]["HomeBrief"] | null;
+            /** @description Approximate for the renter until an inspection is confirmed, and again if it is cancelled or moved */
+            location: {
+                exact: boolean;
+                pin: {
+                    lat: number;
+                    lng: number;
+                } | null;
+                address_line: string | null;
+            };
+            participants: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                role: "renter" | "landlord" | "agent";
+                first_name: string | null;
+                is_me: boolean;
+                /** @description Only once payment is confirmed */
+                phone?: string;
+            }[];
+            active_bid: components["schemas"]["Bid"] | null;
+            bids: components["schemas"]["Bid"][];
+            inspections: components["schemas"]["Inspection"][];
+            terms: {
+                current_version: number | null;
+                agreed_version: number | null;
+                pay_by: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                } | null;
+            };
+            move_in_on: string | null;
+            /** @description Nothing moves forward until Kribb has finished checking this home */
+            paused_for_checks: boolean;
+            /** @description For the landlord and agent: this renter has a Priority pass */
+            priority?: boolean;
+            /** Format: date-time */
+            created_at: string;
+            closed_at: string | null;
+        };
+        DealCard: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            version: number;
+            stage: ("inspect" | "negotiate" | "review_and_pay" | "paid_to_partner" | "move_in") | null;
+            status_label: string;
+            headline: string;
+            next_action: ("book_inspection" | "reply" | "make_offer" | "review_offer" | "approve_terms" | "agree_and_pay" | "confirm_move_in" | "respond_to_cancellation" | "respond_to_case" | "fix_payout_account" | "leave_review") | null;
+            home: components["schemas"]["HomeBrief"] | null;
+            renter: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+            };
+            priority?: boolean;
+            paused_for_checks: boolean;
+            /** Format: date-time */
+            last_activity_at: string;
+        };
+        DealMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "text" | "system" | "bid" | "inspection" | "payment" | "case";
+            sender_id: string | null;
+            text: string | null;
+            /** @description Phone or bank details were typed, and are hidden until payment is confirmed */
+            contacts_hidden: boolean;
+            payload: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            sent_at: string;
+        };
+        BidState: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** @enum {string} */
+            side: "renter" | "landlord_side";
+            /** @enum {string} */
+            status: "active" | "superseded" | "withdrawn" | "accepted" | "expired" | "closed";
+            annual_rent: components["schemas"]["Money"];
+            /** Format: date */
+            move_in_on: string;
+            expires: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+        };
+        InspectionState: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deal_id: string;
+            /** @enum {string} */
+            status: "requested" | "suggested" | "confirmed" | "declined" | "cancelled" | "lapsed" | "completed" | "no_show";
+            starts: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+        };
+        AgendaItem: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "requested" | "suggested" | "confirmed" | "declined" | "cancelled" | "lapsed" | "completed" | "no_show";
+            starts: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            ends: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** @description Times the host offered instead */
+            suggested: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            }[];
+            decline_reason: string | null;
+            no_show_by: ("renter" | "host") | null;
+            i_am_host: boolean;
+            /** Format: uuid */
+            deal_id: string;
+            home: components["schemas"]["HomeBrief"] | null;
+            address_line: string | null;
+            renter: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+            };
+            /** @description This renter has a Priority pass */
+            priority: boolean;
+        };
+        MandateOffer: {
+            /** @constant */
+            type: "non_exclusive";
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+            /** @description 1000 is 10% */
+            commission_bps: number;
+            /** @enum {string} */
+            commission_payer: "renter" | "landlord";
+            /** @description What the agent may change on the listing. May be empty */
+            edit_scope: ("photos" | "description" | "features")[];
+            /** @description When the offer lapses */
+            expires: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+        };
+        MandateApplicationState: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listing_id: string;
+            /** @enum {string} */
+            status: "applied" | "shortlisted" | "offered" | "accepted" | "declined" | "lapsed" | "withdrawn" | "not_chosen";
+            offer: components["schemas"]["MandateOffer"] | null;
+        };
+        MandateApplicant: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listing_id: string;
+            /** @enum {string} */
+            status: "applied" | "shortlisted" | "offered" | "accepted" | "declined" | "lapsed" | "withdrawn" | "not_chosen";
+            offer: components["schemas"]["MandateOffer"] | null;
+            /** @description Null when you invited them */
+            pitch: string | null;
+            /** Format: date-time */
+            created_at: string;
+            agent: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+                last_name: string | null;
+                verified_agent: boolean;
+                rating: {
+                    average: number | null;
+                    count: number;
+                };
+            };
+        };
+        Mandate: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listing_id: string;
+            /** Format: uuid */
+            agent_id: string;
+            /** @enum {string} */
+            status: "active" | "ended" | "expired";
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+            commission_bps: number;
+            /** @enum {string} */
+            commission_payer: "renter" | "landlord";
+            /** @description What the agent may change on the listing. May be empty */
+            edit_scope: ("photos" | "description" | "features")[];
         };
         Area: {
             /** Format: uuid */

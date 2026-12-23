@@ -2,6 +2,42 @@
 
 Newest first. Each prompt adds a section.
 
+## 03. Deal room: mandates, bids and inspections
+
+**Built.** Mandate applications, invitations, offers, extensions and endings; deals, chat with contact details hidden, and a view for each role; offers and counters; free times, visit requests, answers, no-shows, calendar files, the agenda and free times for agents. The code is in `src/modules/deal-room/`.
+
+**Ports bound.** `mandates`, `inspections`, `deals`.
+
+**Contracts changed (all additive).** `IdentityPort.inspectionHours` and `agentAreas`; `ListingPort.summaries`, `seekingAgent`, `approximateLocation`, `lockForMandate` and `setShowingMode`; `ListingForDeal.pauseReason`; `DealPort.messagesForCase`; `InspectionPort.forViewer`; the events below. The state machine has a second T1 row, `lead_contacted`, for `openFromLead`. `patchDeal` in `src/domain/deal/transition-deal.ts` writes every deal field except the status.
+
+**Events emitted.** `mandate.applied`, `.shortlisted`, `.offered`, `.answered`, `.not_chosen`, `.started`, `.extended`, `.expiring`, `.ended`; `bid.created`, `.accepted`, `.withdrawn`, `.expired`, `.expiring`; `inspection.requested`, `.suggested`, `.confirmed`, `.declined`, `.rescheduled`, `.cancelled`, `.lapsed`, `.completed`, `.no_show`, `.reminder`; `deal.message.created`. They carry IDs and times only: no text, amount or address. It listens to `listing.status_changed`, `entitlement.started` and `entitlement.ended`.
+
+**Jobs (Lagos time).** `bids.expire` and `inspections.lapse` every minute; `bids.expiring_reminder`, `inspections.reminders` and `mandates.offer_lapse` every 5 minutes; `inspections.complete` every 15 minutes; `mandates.expire` 00:10.
+
+**Migration.** `0003_deal_room.sql` adds columns, indexes and checks. Fix forward.
+
+**Config keys added.** `mandate.max_months`, `mandate.expiry_notice_days`, `deal.chat_days_after_close`, `bid.move_in_days`, `bid.remind_hours`, `inspection.rules`. No environment keys.
+
+**Metrics and alerts.** `kribb_mandate_events_total`, `kribb_bid_events_total`, `kribb_inspection_events_total`, `kribb_masked_messages_total`, with rules in `ops/alerts.yml`.
+
+**New gaps.** G-82 to G-97. G-83, G-93, G-94, G-95 and G-97 need an answer.
+
+### What other prompts need to know
+
+- **04 terms:** bind `terms`. **Until then, accepting a bid fails and changes nothing.** `buildForDeal(dealId, 'system', tx)` runs in the transaction that accepts the bid, after the deal has moved to `TERMS_PENDING_LANDLORD`. Read the price from `deals.acceptedBid`. Ask `mandates.forDeal` for the commission line: null means there is none (E7).
+- **05 payments:** use `inspections.hasConfirmedOnDeal` for G-37. Phone numbers appear in `GET /v1/deals/{id}` by status alone, so there is nothing to switch on. When you hold or let a home, the other deals follow `listing.status_changed`.
+- **06 cases:** `deals.messagesForCase` returns the original text of hidden messages. Call it only for staff on that case, and audit it.
+- **07 plans:** emit `entitlement.started` and `entitlement.ended`. They reorder a pass holder's open deals.
+- **08 agent CRM:** `deals.openFromLead` doesn't ask whether the renter agreed to be contacted. Check that first.
+- **10 notifications:** no event has an address. Ask `inspections.forViewer(id, userId)` when you send, and use its `addressLine` only if it isn't null.
+- **11 privacy:** this module holds pitches, notes, reasons and messages, with the originals of hidden ones encrypted. Deleting old chats is yours (G-89).
+- **App:** a visit moved by the host needs the host's confirmation again (G-93). `If-Match` is optional on accept, proceed and pass.
+
+### Not tested here
+
+- Real terms, plans, payments and cases. Tests stand in for them.
+- Load on the free-times and deal pages.
+
 ## 02. Listings, review and discovery
 
 **Built.** Drafts, photos, video, documents, submission, review, versions, availability, pause and archive, agent edits and undo, live limits, feed, search, map, home detail, share links and the public preview, saved homes and searches with alerts, reports, and hourly statistics. The code is in `src/modules/listings/`. Uploads now read HEIC and make WebP sizes.

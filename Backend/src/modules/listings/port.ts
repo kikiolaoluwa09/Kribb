@@ -1,13 +1,16 @@
-import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Actor, ListingForDeal, ListingPort, Tx, Uuid } from '../../contracts/index.js';
+import type { Actor, ListingForDeal, ListingPort, ListingSummary, Tx, Uuid } from '../../contracts/index.js';
 import type { AppContext } from '../../context.js';
 import { can } from '../../policies/can.js';
 import { q, schema } from '../../platform/db/index.js';
 import { fail } from '../../platform/errors/index.js';
-import { type Limits, type Listing, type OwnerRole, type Store } from './store.js';
+import { isPublished, type Limits, type Listing, type OwnerRole, type Store } from './store.js';
 
-const { listings: l, listingVersions: v } = schema;
+const { listings: l, listingVersions: v, areas } = schema;
+const brief = {
+  id: l.id, ownerId: l.ownerId, status: l.status, title: sql<string>`coalesce(${l.title}, '')`, areaId: l.areaId, areaName: sql<string>`coalesce(${areas.name}, '')`, bedrooms: l.bedrooms, bathrooms: l.bathrooms, annualRent: l.annualRent, createdAt: l.createdAt,
+};
 const criteria = z.object({
   area_ids: z.array(z.uuid()).default([]), budget_min: z.number().nullish(), budget_max: z.number().nullish(), bedrooms: z.array(z.number()).default([]),
 });
@@ -17,7 +20,7 @@ export const createListingPort = (ctx: AppContext, store: Store): ListingPort =>
   const system = (job: string): Actor => ({ type: 'system', job });
   const forDeal = async (row: Listing, tx?: Tx): Promise<ListingForDeal> => ({
     id: row.id, ownerId: row.ownerId, status: row.status, showingMode: row.showingMode as 'agent' | 'direct', annualRent: row.annualRent!, cautionDeposit: row.cautionDeposit, openToOffers: row.openToOffers,
-    earlyAccessUntil: row.earlyAccessUntil, currentVersion: row.currentVersion, title: row.title ?? '', areaName: (await store.area(row.areaId, tx))?.name ?? '',
+    pauseReason: row.pauseReason, earlyAccessUntil: row.earlyAccessUntil, currentVersion: row.currentVersion, title: row.title ?? '', areaName: (await store.area(row.areaId, tx))?.name ?? '',
   });
   const find = async (id: Uuid, tx?: Tx) => (await ctx.db.on(tx).select().from(l).where(and(eq(l.id, id), isNull(l.deletedAt))))[0] ?? null;
   const mine = async (id: Uuid, role: OwnerRole) => {
@@ -82,6 +85,28 @@ export const createListingPort = (ctx: AppContext, store: Store): ListingPort =>
       const row = await store.lock(tx, id);
       if (row.agentId === terms.agentId && row.agentCommissionBps === terms.agentCommissionBps && row.agentCommissionPayer === terms.agentCommissionPayer) return;
       await q(tx).update(l).set(terms).where(eq(l.id, id));
+    },
+
+    summaries: async (ids): Promise<ListingSummary[]> => (ids.length === 0 ? [] : ctx.db.primary.select(brief).from(l).leftJoin(areas, eq(areas.id, l.areaId)).where(inArray(l.id, [...new Set(ids)]))),
+    async seekingAgent({ areaIds, exceptOwner, limit, after }) {
+      const inArea = sql<boolean>`coalesce(${l.areaId} = ANY(${sql.param(areaIds)}::uuid[]), false)`;
+      return ctx.db.primary.select({ ...brief, inArea }).from(l).leftJoin(areas, eq(areas.id, l.areaId)).where(and(
+        inArray(l.status, ['in_review', 'live']), eq(l.showingMode, 'agent'), isNull(l.agentId), isNull(l.deletedAt), ne(l.ownerId, exceptOwner),
+        after ? sql`(${inArea}, ${l.createdAt}, ${l.id}) < (${after.inArea}::boolean, ${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)` : undefined,
+      )).orderBy(desc(inArea), desc(l.createdAt), desc(l.id)).limit(limit);
+    },
+    approximateLocation: async (id) => (await store.pins(id)).publicPin,
+    async lockForMandate(id, agentId, tx) {
+      const { ownerId } = await store.get(id, tx);
+      await store.lockLimits(tx, [ownerId, ...(agentId ? [agentId] : [])]);
+      return forDeal(await store.lock(tx, id), tx);
+    },
+    async setShowingMode(id, mode, by, tx) {
+      const row = await store.lock(tx, id);
+      if (row.showingMode === mode) return;
+      const next = await store.save(tx, row, { showingMode: mode });
+      await ctx.audit(tx, { actor: by, action: 'listing.showing_mode', entity: { type: 'listing', id }, before: { showing_mode: row.showingMode }, after: { showing_mode: mode } });
+      if (isPublished(next.status)) await store.snapshot(tx, next);
     },
 
     liveCount: (id, role, tx) => store.liveCount(id, role, tx),
