@@ -19,6 +19,8 @@ export const dealRoomModule: KribbModule = {
     for (const type of ['entitlement.started', 'entitlement.ended'] as const) {
       ctx.events.on(type, { consumer: `deals.follow_pass_${type.split('.')[1]!}`, queue: 'notifications' }, async (e) => { if (e.payload.user_id) await s.deals.followPass(e.payload.user_id); });
     }
+    ctx.queues.schedule('bids.expire', '* * * * *', () => s.bids.expireDue());
+    ctx.queues.schedule('bids.expiring_reminder', '*/5 * * * *', () => s.bids.remind());
     ctx.queues.schedule('mandates.offer_lapse', '*/5 * * * *', () => s.mandates.lapseOffers());
     ctx.queues.schedule('mandates.expire', '10 0 * * *', () => s.mandates.expireMandates());
   },

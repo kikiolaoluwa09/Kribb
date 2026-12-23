@@ -4,9 +4,13 @@ import type { DealStatus } from '../../../contracts/index.js';
 import type { App } from '../../../platform/http/app.js';
 import { pageOf, pageQuery, encodeCursor, toPage } from '../../../platform/http/pagination.js';
 import { idempotent, optionalIfMatch, uuidParam } from '../../../platform/http/request.js';
+import { moneyIn, toWire, wireMoney } from '../../../platform/money/index.js';
+import { deadline } from '../../../platform/time/index.js';
+import type { NewBid } from '../bids.js';
+import { BID_STATUSES, type Bid } from '../status.js';
 import type { Message } from '../deals.js';
 import type { Services } from '../services.js';
-import { empty, everyRole, homesOf, nameOf, reason, renter, toHome, userOf, when } from './common.js';
+import { day, empty, everyRole, homesOf, nameOf, reason, renter, toHome, userOf, when } from './common.js';
 import { dealCard, dealPage, dealState, toDealPage, toDealState } from './deal-view.js';
 
 const text = z.string().trim().min(1).max(2_000);
@@ -17,12 +21,21 @@ const messageView = z.object({
 /** The original of a masked message is not a field here, so no route can return it. */
 export const toMessage = (m: Message): z.infer<typeof messageView> => ({ id: m.id, kind: m.kind as 'text', sender_id: m.senderId, text: m.body, contacts_hidden: m.masked, payload: (m.payload ?? null) as Record<string, unknown> | null, sent_at: m.createdAt.toISOString() });
 
+const offerFields = {
+  annual_rent: moneyIn, move_in_on: day.describe('From tomorrow to 180 days ahead'), note: z.string().trim().max(500).optional(), reply_within_hours: z.union([z.literal(24), z.literal(48), z.literal(72)]),
+};
+const bidState = z.object({ id: z.uuid(), number: z.int(), side: z.enum(['renter', 'landlord_side']), status: z.enum(BID_STATUSES), annual_rent: wireMoney, move_in_on: day, expires: z.object({ at: when, display_lagos: z.string() }) }).meta({ id: 'BidState' });
+const toBidState = (r: Bid): z.infer<typeof bidState> => ({ id: r.id, number: r.number, side: r.side as 'renter', status: r.status as 'active', annual_rent: toWire(r.annualRent), move_in_on: r.moveInOn, expires: deadline(r.expiresAt) });
+const toNewBid = (b: z.infer<z.ZodObject<typeof offerFields>>): NewBid => ({ rent: b.annual_rent, moveInOn: b.move_in_on, note: b.note, replyWithinHours: b.reply_within_hours });
+const bidParams = z.strictObject({ id: z.uuid(), bidId: z.uuid() });
+
 const opening = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('question'), message: text }),
+  z.strictObject({ kind: z.literal('offer'), ...offerFields }),
 ]);
 
 export const registerDealRoutes = (app: App, s: Services): void => {
-  const { ctx, room, deals } = s;
+  const { ctx, room, deals, bids } = s;
 
   app.post('/v1/homes/:id/deals', {
     config: { access: renter, idempotent: true },
@@ -31,8 +44,9 @@ export const registerDealRoutes = (app: App, s: Services): void => {
     const actor = userOf(req);
     const b = req.body;
     return idempotent(ctx.idempotency, req, reply, async (tx) => {
-      const deal = await deals.open(tx, actor, req.params.id, 'question_asked');
-      await deals.write(tx, deal, actor.id, b.message);
+      const deal = await deals.open(tx, actor, req.params.id, b.kind === 'offer' ? 'offer_made' : 'question_asked');
+      if (b.kind === 'offer') await bids.place(tx, actor, deal, toNewBid(b));
+      else await deals.write(tx, deal, actor.id, b.message);
       return { status: 201, body: toDealState(await room.get(deal.id, tx)) };
     });
   });
@@ -80,6 +94,37 @@ export const registerDealRoutes = (app: App, s: Services): void => {
   }, async (req, reply) => {
     const actor = userOf(req);
     return idempotent(ctx.idempotency, req, reply, async (tx) => ({ status: 201, body: toMessage(await deals.send(tx, actor, req.params.id, req.body.text)) }));
+  });
+
+  app.post('/v1/deals/:id/bids', {
+    config: { access: everyRole, idempotent: true, rateLimit: 'bids' },
+    schema: { summary: 'Make an offer, or counter one', description: 'The renter offers; the landlord or their agent counters. It replaces the offer on the table. At least 75% of the listed rent.', params: uuidParam, body: z.strictObject(offerFields), response: { 201: z.object({ bid: bidState, deal: dealState }) } },
+  }, async (req, reply) => {
+    const actor = userOf(req);
+    return idempotent(ctx.idempotency, req, reply, async (tx) => {
+      const bid = await bids.make(tx, actor, req.params.id, toNewBid(req.body));
+      return { status: 201, body: { bid: toBidState(bid), deal: toDealState(await room.get(req.params.id, tx)) } };
+    });
+  });
+  app.post('/v1/deals/:id/bids/:bidId/accept', {
+    config: { access: everyRole, idempotent: true },
+    schema: { summary: 'Accept the other side’s price', description: 'The renter accepts a counter; only the landlord accepts an offer. Send If-Match to be refused if the deal has moved on.', params: bidParams, body: empty, response: { 200: z.object({ bid: bidState, deal: dealState }) } },
+  }, async (req, reply) => {
+    const actor = userOf(req);
+    return idempotent(ctx.idempotency, req, reply, async (tx) => {
+      const r = await bids.accept(tx, actor, req.params.id, req.params.bidId, optionalIfMatch(req));
+      return { status: 200, body: { bid: toBidState(r.bid), deal: toDealState(r.deal) } };
+    });
+  });
+  app.post('/v1/deals/:id/bids/:bidId/withdraw', {
+    config: { access: everyRole, idempotent: true },
+    schema: { summary: 'Take my offer back', description: 'The one before it is on the table again if it hasn’t expired.', params: bidParams, body: empty, response: { 200: z.object({ bid: bidState, restored: bidState.nullable(), deal: dealState }) } },
+  }, async (req, reply) => {
+    const actor = userOf(req);
+    return idempotent(ctx.idempotency, req, reply, async (tx) => {
+      const r = await bids.withdraw(tx, actor, req.params.id, req.params.bidId);
+      return { status: 200, body: { bid: toBidState(r.bid), restored: r.restored && toBidState(r.restored), deal: toDealState(r.deal) } };
+    });
   });
 
   app.post('/v1/deals/:id/proceed', {

@@ -8,6 +8,8 @@ import { useHomes } from './homes.js';
 import type { Sent } from './people.js';
 
 export const PITCH = 'I have let twelve homes on this street and can show yours every day.';
+/** The clock starts on 14 December 2026. */
+export const offerBody = (naira: number, more: object = {}) => ({ annual_rent: naira * 100, move_in_on: '2027-01-15', reply_within_hours: 48, ...more });
 type User = { id: Uuid; token: string };
 type HomeSet = NonNullable<Parameters<ReturnType<typeof useHomes>['live']>[1]>;
 

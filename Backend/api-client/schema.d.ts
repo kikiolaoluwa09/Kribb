@@ -6710,6 +6710,17 @@ export interface paths {
                         /** @enum {string} */
                         kind: "question";
                         message: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "offer";
+                        annual_rent: number;
+                        /**
+                         * Format: date
+                         * @description From tomorrow to 180 days ahead
+                         */
+                        move_in_on: string;
+                        note?: string;
+                        reply_within_hours: 24 | 48 | 72;
                     };
                 };
             };
@@ -6959,6 +6970,222 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["DealMessage"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/bids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make an offer, or counter one
+         * @description The renter offers; the landlord or their agent counters. It replaces the offer on the table. At least 75% of the listed rent.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        annual_rent: number;
+                        /**
+                         * Format: date
+                         * @description From tomorrow to 180 days ahead
+                         */
+                        move_in_on: string;
+                        note?: string;
+                        reply_within_hours: 24 | 48 | 72;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bid: components["schemas"]["BidState"];
+                            deal: components["schemas"]["DealState"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/bids/{bidId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the other side’s price
+         * @description The renter accepts a counter; only the landlord accepts an offer. Send If-Match to be refused if the deal has moved on.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    bidId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bid: components["schemas"]["BidState"];
+                            deal: components["schemas"]["DealState"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/bids/{bidId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take my offer back
+         * @description The one before it is on the table again if it hasn’t expired.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    bidId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bid: components["schemas"]["BidState"];
+                            restored: components["schemas"]["BidState"] | null;
+                            deal: components["schemas"]["DealState"];
+                        };
                     };
                 };
                 /** @description Default Response */
@@ -7539,6 +7766,23 @@ export interface components {
             } | null;
             /** Format: date-time */
             sent_at: string;
+        };
+        BidStateInput: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** @enum {string} */
+            side: "renter" | "landlord_side";
+            /** @enum {string} */
+            status: "active" | "superseded" | "withdrawn" | "accepted" | "expired" | "closed";
+            annual_rent: components["schemas"]["MoneyInput"];
+            /** Format: date */
+            move_in_on: string;
+            expires: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
         };
         MandateOfferInput: {
             /** @constant */
@@ -8180,6 +8424,23 @@ export interface components {
             } | null;
             /** Format: date-time */
             sent_at: string;
+        };
+        BidState: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** @enum {string} */
+            side: "renter" | "landlord_side";
+            /** @enum {string} */
+            status: "active" | "superseded" | "withdrawn" | "accepted" | "expired" | "closed";
+            annual_rent: components["schemas"]["Money"];
+            /** Format: date */
+            move_in_on: string;
+            expires: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
         };
         MandateOffer: {
             /** @constant */
