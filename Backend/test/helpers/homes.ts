@@ -73,6 +73,8 @@ export const useHomes = (o: HarnessOptions = {}) => {
     },
     /** A landlord whose identity has been checked. */
     async landlord() { const u = await t.user('landlord'); await t.approve({ type: 'user', id: u.id }, 'identity'); return u; },
+    /** An area of its own, so other tests' homes stay out of the results. */
+    async newArea(name = `Area ${newId()}`) { const id = newId(); await db().insert(schema.areas).values({ id, name, lga: 'Eti-Osa' }); return id; },
     async area() { return (area ??= (await db().select().from(schema.areas).where(sql`name = 'Lekki Phase 1'`).limit(1))[0]!.id); },
     photo: (width = 1_200, height = 900) => sharp({ create: { width, height, channels: 3, background: '#2a6' } }).jpeg().toBuffer(),
     async draft(token: string, more: object = {}): Promise<Uuid> {
@@ -113,9 +115,9 @@ export const useHomes = (o: HarnessOptions = {}) => {
     async live(ownerId: Uuid, set: ListingSet = {}): Promise<Uuid> {
       const now = h.clock.now();
       const areaId = await t.area();
-      const id = await h.make.listing(ownerId, { showingMode: 'direct', title: 'Bright flat near the park', features: ['parking'], areaId, addressLine: '14 Admiralty Way', searchText: 'Lekki Phase 1 Eti-Osa Admiralty Way', publicPin: sql`ST_SetSRID(ST_MakePoint(3.4745, 6.4492), 4326)::geography`, pin: sql`ST_SetSRID(ST_MakePoint(3.4723, 6.4478), 4326)::geography`, approvedAt: now, publishedAt: now, refreshedAt: now, availabilityConfirmedAt: now, currentVersion: 1, checks: ['identity', 'landlord_id', 'ownership', 'utility_bill'], ...set } as ListingSet);
-      await db().insert(schema.listingVersions).values({ listingId: id, version: 1, snapshot: {}, publishedAt: now });
+      const id = await h.make.listing(ownerId, { showingMode: 'direct', title: 'Bright flat near the park', features: ['parking'], areaId, addressLine: '14 Admiralty Way', searchText: 'Lekki Phase 1 Eti-Osa Admiralty Way', publicPin: sql`ST_SetSRID(ST_MakePoint(3.4745, 6.4492), 4326)::geography`, pin: sql`ST_SetSRID(ST_MakePoint(3.4723, 6.4478), 4326)::geography`, approvedAt: now, publishedAt: now, refreshedAt: now, availabilityConfirmedAt: now, checks: ['identity', 'landlord_id', 'ownership', 'utility_bill'], ...set } as ListingSet);
       await t.complete(id);
+      await h.ctx.db.tx(async (tx) => { const { store } = t.services(); await store.snapshot(tx, await store.lock(tx, id)); });
       return id;
     },
     mandate(listingId: Uuid, landlordId: Uuid, agentId: Uuid, editScope: MandateView['editScope'] = ['photos', 'description', 'features'], commissionBps: Bps = bps(1000), commissionPayer: 'renter' | 'landlord' = 'renter') {
@@ -123,6 +125,7 @@ export const useHomes = (o: HarnessOptions = {}) => {
       h.world.activeListings = [listingId];
       return h.world.mandate;
     },
+    async prefer(userId: Uuid, set: Partial<typeof schema.renterProfiles.$inferInsert>) { await db().insert(schema.renterProfiles).values({ userId, ...set }).onConflictDoUpdate({ target: schema.renterProfiles.userId, set }); },
     events: async (type: string, listingId?: Uuid) => (await db().select().from(schema.domainEvents).where(sql`type = ${type} ${listingId ? sql`AND aggregate_id = ${listingId}` : sql``}`).orderBy(schema.domainEvents.id)).map((e) => ({ ...e, payload: e.payload as Record<string, any> })), // eslint-disable-line @typescript-eslint/no-explicit-any
     audits: async (id: Uuid) => (await db().select().from(schema.auditLog).where(sql`entity_id = ${id}`)).map((a) => a.action),
     /** The module's own services, to run a scheduled job at a chosen moment. */

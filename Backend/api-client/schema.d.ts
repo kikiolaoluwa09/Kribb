@@ -4736,6 +4736,1077 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** New and refreshed homes */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "recent";
+                    /** @description Comma-separated */
+                    area_ids?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["HomeCard"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find a home
+         * @description Sponsored homes are at most 1 in every 5 results, across pages too. Keep the same filters when you send a cursor.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "recent" | "price_asc" | "price_desc" | "best_match";
+                    /** @description An area, street or estate, or words from the listing */
+                    q?: string;
+                    /** @description Comma-separated */
+                    area_ids?: string;
+                    /** @description In kobo */
+                    rent_min?: number;
+                    /** @description In kobo */
+                    rent_max?: number;
+                    /** @description Comma-separated. 0 is a studio, 4 means 4 or more */
+                    bedrooms?: string;
+                    /** @description At least this many */
+                    bathrooms?: number;
+                    /** @description Comma-separated */
+                    features?: string;
+                    /** @description Comma-separated */
+                    checks?: string;
+                    /** @description total: filter and sort by everything the renter would pay to move in */
+                    price_mode?: "rent" | "total";
+                    /** @description west,south,east,north in degrees */
+                    bbox?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["HomeCard"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Homes on the map, grouped
+         * @description Every position is approximate.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description An area, street or estate, or words from the listing */
+                    q?: string;
+                    /** @description Comma-separated */
+                    area_ids?: string;
+                    /** @description In kobo */
+                    rent_min?: number;
+                    /** @description In kobo */
+                    rent_max?: number;
+                    /** @description Comma-separated. 0 is a studio, 4 means 4 or more */
+                    bedrooms?: string;
+                    /** @description At least this many */
+                    bathrooms?: number;
+                    /** @description Comma-separated */
+                    features?: string;
+                    /** @description Comma-separated */
+                    checks?: string;
+                    /** @description total: filter and sort by everything the renter would pay to move in */
+                    price_mode?: "rent" | "total";
+                    /** @description west,south,east,north in degrees */
+                    bbox: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                count: number;
+                                lat: number;
+                                lng: number;
+                                from: components["schemas"]["Money"];
+                                /** @description Set when there is just one */
+                                home_id: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My last 10 searches */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                criteria: {
+                                    [key: string]: unknown;
+                                };
+                                /** Format: date-time */
+                                searched_at: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/picked-for-you": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Homes that fit my preferences and saved searches */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["HomeCard"][];
+                            /** @description Nothing to go on yet */
+                            needs_preferences: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/homes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One home */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Home"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/homes/{id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Homes like this one */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["HomeCard"][];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/homes/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a home
+         * @description Goes to our reviewers. The landlord isn’t told who reported it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason: "scam" | "not_available" | "wrong_details" | "asked_to_pay_outside" | "offensive" | "other";
+                        details?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/homes/{id}/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A link anyone can open
+         * @description It shows a short preview, with no address or phone number. A home in early access can’t be opened from it yet.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            url: string;
+                            slug: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/listings/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The preview behind a shared link */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HomePreview"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/saved/homes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Homes I saved */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "saved_at";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                area_name: string | null;
+                                bedrooms: number;
+                                annual_rent: components["schemas"]["Money"];
+                                cover_url: string | null;
+                                /** Format: date-time */
+                                saved_at: string;
+                                /** @enum {string} */
+                                availability: "live" | "on_hold" | "unavailable" | "no_longer_available";
+                                /** @description Set only if the rent has changed since */
+                                rent_when_saved: components["schemas"]["Money"] | null;
+                                in_your_deals: boolean;
+                            }[];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/saved/homes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a home */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove a saved home */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/saved/searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My saved searches */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["SavedSearch"][];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Save a search and get alerts */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        criteria: {
+                            /** @default [] */
+                            area_ids?: string[];
+                            /** @default null */
+                            rent_min?: number | null;
+                            /** @default null */
+                            rent_max?: number | null;
+                            /** @default [] */
+                            bedrooms?: number[];
+                            /** @default [] */
+                            checks?: ("identity" | "ownership" | "landlord_id" | "utility_bill")[];
+                        };
+                        /**
+                         * @default instant
+                         * @enum {string}
+                         */
+                        alert_mode?: "instant" | "daily";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedSearch"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/saved/searches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a saved search */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Change a saved search
+         * @description Send opened: true when its results are opened, to start the count of new homes again.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        criteria?: {
+                            /** @default [] */
+                            area_ids?: string[];
+                            /** @default null */
+                            rent_min?: number | null;
+                            /** @default null */
+                            rent_max?: number | null;
+                            /** @default [] */
+                            bedrooms?: number[];
+                            /** @default [] */
+                            checks?: ("identity" | "ownership" | "landlord_id" | "utility_bill")[];
+                        };
+                        /** @enum {string} */
+                        alert_mode?: "instant" | "daily";
+                        paused?: boolean;
+                        /** @enum {boolean} */
+                        opened?: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedSearch"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/webhooks/sms": {
         parameters: {
             query?: never;
@@ -5167,6 +6238,145 @@ export interface components {
             due_at: string | null;
             published_at: string | null;
         };
+        HomeCardInput: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            area: components["schemas"]["AreaInput"] | null;
+            bedrooms: number;
+            bathrooms: number;
+            annual_rent: components["schemas"]["MoneyInput"];
+            /** @description Rent, deposit and, with an agent, their commission and the renter fee. The deal’s own terms decide what is charged */
+            renter_total: components["schemas"]["MoneyInput"];
+            cover: {
+                small: string;
+                medium: string;
+            } | null;
+            checks: ("identity" | "ownership" | "landlord_id" | "utility_bill")[];
+            /** @description Approximate */
+            pin: {
+                lat: number;
+                lng: number;
+            };
+            has_agent: boolean;
+            early_access: boolean;
+            /** @description Not confirmed as available for 14 days */
+            may_be_out_of_date: boolean;
+            saved: boolean;
+            /** @description Paid placement. Always label it */
+            sponsored: boolean;
+        };
+        HomeInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "live" | "on_hold" | "unavailable";
+            title: string;
+            description: string | null;
+            features: string[];
+            bedrooms: number;
+            bathrooms: number;
+            floor_area_m2: number | null;
+            available_from: string | null;
+            open_to_offers: boolean;
+            annual_rent: components["schemas"]["MoneyInput"];
+            caution_deposit: components["schemas"]["MoneyInput"];
+            agent_commission: components["schemas"]["MoneyInput"];
+            renter_fee: components["schemas"]["MoneyInput"];
+            /** @description Rent, deposit and, with an agent, their commission and the renter fee. The deal’s own terms decide what is charged */
+            renter_total: components["schemas"]["MoneyInput"];
+            area: components["schemas"]["AreaInput"] | null;
+            /** @description Approximate, with no address, until an inspection is confirmed */
+            location: {
+                exact: boolean;
+                pin: {
+                    lat: number;
+                    lng: number;
+                };
+                address_line: string | null;
+            };
+            /** @description Distances from the approximate pin */
+            nearby: {
+                name: string;
+                kind: string;
+                distance_m: number;
+            }[];
+            photos: components["schemas"]["HomePhotoInput"][];
+            video: {
+                /** Format: uuid */
+                id: string;
+                playback_url: string;
+                duration_s: number | null;
+            } | null;
+            checks: components["schemas"]["HomeCheckInput"][];
+            /** @enum {string} */
+            showing_mode: "agent" | "direct";
+            landlord: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+                rating: {
+                    average: number | null;
+                    count: number;
+                };
+            };
+            agent: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+                rating: {
+                    average: number | null;
+                    count: number;
+                };
+                license_checked: boolean;
+            } | null;
+            early_access_until: string | null;
+            may_be_out_of_date: boolean;
+            availability_confirmed_at: string | null;
+            saved: boolean;
+            /** @description The published version, for reports and deals */
+            version: number;
+        };
+        HomePreviewInput: {
+            /** @enum {string} */
+            status: "live" | "on_hold" | "unavailable";
+            title: string;
+            area_name: string | null;
+            annual_rent: components["schemas"]["MoneyInput"];
+            photos: {
+                room_label: string | null;
+                urls: {
+                    small: string;
+                    medium: string;
+                    large: string;
+                };
+            }[];
+            checks: components["schemas"]["HomeCheckInput"][];
+        };
+        SavedSearchInput: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            criteria: {
+                /** @default [] */
+                area_ids: string[];
+                /** @default null */
+                rent_min: number | null;
+                /** @default null */
+                rent_max: number | null;
+                /** @default [] */
+                bedrooms: number[];
+                /** @default [] */
+                checks: ("identity" | "ownership" | "landlord_id" | "utility_bill")[];
+            };
+            /** @enum {string} */
+            alert_mode: "instant" | "daily";
+            paused: boolean;
+            /** @description Since it was last opened */
+            new_matches: number;
+            /** Format: date-time */
+            created_at: string;
+        };
         ErrorInput: {
             error: {
                 /** @enum {string} */
@@ -5436,6 +6646,145 @@ export interface components {
             submitted_at: string | null;
             due_at: string | null;
             published_at: string | null;
+        };
+        HomeCard: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            area: components["schemas"]["Area"] | null;
+            bedrooms: number;
+            bathrooms: number;
+            annual_rent: components["schemas"]["Money"];
+            /** @description Rent, deposit and, with an agent, their commission and the renter fee. The deal’s own terms decide what is charged */
+            renter_total: components["schemas"]["Money"];
+            cover: {
+                small: string;
+                medium: string;
+            } | null;
+            checks: ("identity" | "ownership" | "landlord_id" | "utility_bill")[];
+            /** @description Approximate */
+            pin: {
+                lat: number;
+                lng: number;
+            };
+            has_agent: boolean;
+            early_access: boolean;
+            /** @description Not confirmed as available for 14 days */
+            may_be_out_of_date: boolean;
+            saved: boolean;
+            /** @description Paid placement. Always label it */
+            sponsored: boolean;
+        };
+        Home: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "live" | "on_hold" | "unavailable";
+            title: string;
+            description: string | null;
+            features: string[];
+            bedrooms: number;
+            bathrooms: number;
+            floor_area_m2: number | null;
+            available_from: string | null;
+            open_to_offers: boolean;
+            annual_rent: components["schemas"]["Money"];
+            caution_deposit: components["schemas"]["Money"];
+            agent_commission: components["schemas"]["Money"];
+            renter_fee: components["schemas"]["Money"];
+            /** @description Rent, deposit and, with an agent, their commission and the renter fee. The deal’s own terms decide what is charged */
+            renter_total: components["schemas"]["Money"];
+            area: components["schemas"]["Area"] | null;
+            /** @description Approximate, with no address, until an inspection is confirmed */
+            location: {
+                exact: boolean;
+                pin: {
+                    lat: number;
+                    lng: number;
+                };
+                address_line: string | null;
+            };
+            /** @description Distances from the approximate pin */
+            nearby: {
+                name: string;
+                kind: string;
+                distance_m: number;
+            }[];
+            photos: components["schemas"]["HomePhoto"][];
+            video: {
+                /** Format: uuid */
+                id: string;
+                playback_url: string;
+                duration_s: number | null;
+            } | null;
+            checks: components["schemas"]["HomeCheck"][];
+            /** @enum {string} */
+            showing_mode: "agent" | "direct";
+            landlord: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+                rating: {
+                    average: number | null;
+                    count: number;
+                };
+            };
+            agent: {
+                /** Format: uuid */
+                id: string;
+                first_name: string | null;
+                rating: {
+                    average: number | null;
+                    count: number;
+                };
+                license_checked: boolean;
+            } | null;
+            early_access_until: string | null;
+            may_be_out_of_date: boolean;
+            availability_confirmed_at: string | null;
+            saved: boolean;
+            /** @description The published version, for reports and deals */
+            version: number;
+        };
+        HomePreview: {
+            /** @enum {string} */
+            status: "live" | "on_hold" | "unavailable";
+            title: string;
+            area_name: string | null;
+            annual_rent: components["schemas"]["Money"];
+            photos: {
+                room_label: string | null;
+                urls: {
+                    small: string;
+                    medium: string;
+                    large: string;
+                };
+            }[];
+            checks: components["schemas"]["HomeCheck"][];
+        };
+        SavedSearch: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            criteria: {
+                /** @default [] */
+                area_ids: string[];
+                /** @default null */
+                rent_min: number | null;
+                /** @default null */
+                rent_max: number | null;
+                /** @default [] */
+                bedrooms: number[];
+                /** @default [] */
+                checks: ("identity" | "ownership" | "landlord_id" | "utility_bill")[];
+            };
+            /** @enum {string} */
+            alert_mode: "instant" | "daily";
+            paused: boolean;
+            /** @description Since it was last opened */
+            new_matches: number;
+            /** Format: date-time */
+            created_at: string;
         };
         Error: {
             error: {

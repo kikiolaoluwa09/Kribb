@@ -5,6 +5,7 @@ import { registerLifecycleRoutes } from './http/lifecycle-routes.js';
 import { registerOpsRoutes } from './http/ops-routes.js';
 import { registerOwnerRoutes } from './http/owner-routes.js';
 import { DOCUMENT, DOCUMENT_MAX_BYTES, DOCUMENT_TYPES, PHOTO, PHOTO_MAX_BYTES, PHOTO_MIN_EDGE, PHOTO_SIZES, PHOTO_TYPES } from './media.js';
+import { registerRenterRoutes } from './http/renter-routes.js';
 import { createListingPort } from './port.js';
 import { createServices, type Services } from './services.js';
 
@@ -34,6 +35,9 @@ export const listingsModule: KribbModule = {
     });
     ctx.events.on('mandate.ended', { consumer: 'listings.mandate_ended', queue: 'media' }, (e) => ctx.db.tx((tx) => port.mandateChanged(e.payload.listing_id, tx)));
     ctx.events.on('deal.state_changed', { consumer: 'listings.count_deal', queue: 'media' }, (e) => s.jobs.dealMoved(e.payload.deal_id, e.payload.event));
+    ctx.events.on('listing.published', { consumer: 'saved_searches.instant', queue: 'notifications' }, (e) => s.saved.match(e.payload.listing_id));
+    ctx.events.on('listing.early_access_ended', { consumer: 'saved_searches.after_early_access', queue: 'notifications' }, (e) => s.saved.match(e.payload.listing_id));
+    ctx.queues.schedule('saved_searches.daily', '0 18 * * *', () => s.saved.daily());
     ctx.queues.schedule('listings.freshness', '0 8 * * *', () => s.jobs.freshness());
     ctx.queues.schedule('listings.early_access_release', '*/5 * * * *', () => s.jobs.releaseEarlyAccess());
     ctx.queues.schedule('stats.rollup', '0 * * * *', async () => { await s.jobs.rollup(); await s.review.countOverdue(); });
@@ -44,6 +48,7 @@ export const listingsModule: KribbModule = {
     registerOwnerRoutes(app, s);
     registerLifecycleRoutes(app, s);
     registerOpsRoutes(app, s);
+    registerRenterRoutes(app, s);
     registerWebhook(app, ctx, {
       path: '/webhooks/video', partner: 'video',
       verify: (raw, headers) => ctx.adapters.video.verifyWebhook(raw, headers),
