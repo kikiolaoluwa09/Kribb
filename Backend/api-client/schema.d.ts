@@ -9779,6 +9779,1131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/deals/{id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raise a case
+         * @description For a paid deal whose money hasn’t been released. The money stays held from this moment until staff decide. The others have 2 working days to reply. A deal has one open case: a second gets CASE_OPEN with its ID.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "payment" | "other";
+                        description: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A case I am part of
+         * @description Links to evidence work for 5 minutes. Ask again for new ones.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Case"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{id}/evidence/upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A link to send one file to
+         * @description JPEG, PNG or PDF, up to 20 MB. Send it with PUT, then name it in evidence. Pass media_id for a new link to a file that expired or was refused.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        content_type: "image/jpeg" | "image/png" | "application/pdf";
+                        size: number;
+                        /** Format: uuid */
+                        media_id?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            media_id: string;
+                            upload_url: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add evidence
+         * @description A note, up to 10 files, or both. Everyone in the deal can see it. It also counts as my reply, and answers anything the case team has asked me for.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                        /** @default [] */
+                        files?: {
+                            /** Format: uuid */
+                            media_id: string;
+                            caption?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write in a case
+         * @description Everyone in the deal and the case team can read it. Counts as my reply.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{id}/review-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask someone else to look at the decision
+         * @description Once each, within 7 days. The decision stands meanwhile. Whoever decided or approved it can’t handle the review.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cases to work on, soonest deadline first
+         * @description Landlord Pro cases come first. That changes the order and nothing else. `held_total` is what the partner holds for every case in this queue.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "deadline";
+                    queue?: "all" | "mine" | "unassigned" | "ready" | "awaiting_approval" | "review" | "on_hold" | "security";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: string;
+                                deal_id: string | null;
+                                /** @enum {string} */
+                                kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+                                /** @enum {string} */
+                                status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+                                reply_by: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    display_lagos: string;
+                                } | null;
+                                /** Format: date-time */
+                                created_at: string;
+                                assignee_id: string | null;
+                                decide_by: {
+                                    /** Format: date-time */
+                                    at: string;
+                                    display_lagos: string;
+                                };
+                                clock_paused: boolean;
+                                held: components["schemas"]["Money"];
+                                priority: boolean;
+                                overdue: boolean;
+                                awaiting_approval: boolean;
+                            }[];
+                            next_cursor: string | null;
+                            held_total: components["schemas"]["Money"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything needed to decide a case
+         * @description Opening it is recorded, with the files shown. `cannot_decide_because` says why the decision action is off for you.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseForStaff"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/cases/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a case to a reviewer */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        staff_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseStateForStaff"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/cases/{id}/evidence-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask one person for something
+         * @description The decision clock stops until they answer or the time runs out.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        user_id: string;
+                        what: string;
+                        working_days: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            reference: string;
+                            deal_id: string | null;
+                            /** @enum {string} */
+                            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+                            /** @enum {string} */
+                            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+                            reply_by: {
+                                /** Format: date-time */
+                                at: string;
+                                display_lagos: string;
+                            } | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            assignee_id: string | null;
+                            decide_by: {
+                                /** Format: date-time */
+                                at: string;
+                                display_lagos: string;
+                            };
+                            clock_paused: boolean;
+                            /** Format: uuid */
+                            request_id: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/cases/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write to everyone in a case */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseStateForStaff"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/cases/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide a case, or its review
+         * @description Everyone in the case reads the reason once the decision is final. Above ₦5,000,000, or for a release that one side hasn’t confirmed, a second person has to approve first, and until then no money moves. There is no amount to send: a refund is for all of it, and a release follows the agreed terms.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        outcome: "release" | "refund" | "not_upheld";
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseDecisionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/cases/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a case that needs no decision
+         * @description A security case, or one the system opened that has sorted itself out. `restore_sign_in` lets a locked account sign in again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        /** @default false */
+                        restore_sign_in?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseStateForStaff"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/decisions/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve someone else’s decision
+         * @description It takes effect at once.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseDecisionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/decisions/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn someone else’s decision down
+         * @description The case can be decided again. The parties hear nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseDecisionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/decisions/{id}/carry-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move the money for a decision that was on hold
+         * @description Only while case.decision_hold_days is above 0, and once the hold has ended. Nothing does this by itself.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseDecisionState"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/sms": {
         parameters: {
             query?: never;
@@ -10095,6 +11220,321 @@ export interface components {
              * @description Twelve hours after sign-in, whatever happens. Also ends after 30 idle minutes.
              */
             session_expires_at: string;
+        };
+        CaseStateInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            deal_id: string | null;
+            /** @enum {string} */
+            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+            /** @enum {string} */
+            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CaseStateForStaffInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            deal_id: string | null;
+            /** @enum {string} */
+            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+            /** @enum {string} */
+            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            assignee_id: string | null;
+            decide_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            clock_paused: boolean;
+        };
+        CaseDecisionStateInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            stage: "decision" | "review";
+            /** @enum {string} */
+            outcome: "release" | "refund" | "not_upheld";
+            /** @enum {string} */
+            approval: "not_required" | "pending" | "approved" | "rejected";
+            on_hold_until: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            case: components["schemas"]["CaseStateForStaffInput"];
+        };
+        AdvertisedHomeInput: {
+            /** Format: uuid */
+            listing_id: string;
+            version: number;
+            title: string;
+            description: string | null;
+            bedrooms: number | null;
+            bathrooms: number | null;
+            features: string[];
+            annual_rent: components["schemas"]["MoneyInput"];
+            caution_deposit: components["schemas"]["MoneyInput"] | null;
+            available_from: string | null;
+            area_name: string | null;
+            photos: {
+                room_label: string | null;
+                url: string;
+            }[];
+        };
+        CaseInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            deal_id: string | null;
+            /** @enum {string} */
+            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+            /** @enum {string} */
+            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            raised_by: "renter" | "landlord" | "agent" | "system";
+            /** @enum {string} */
+            my_reply: "not_needed" | "waiting" | "sent";
+            evidence: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                note: string | null;
+                files: {
+                    /** Format: uuid */
+                    media_id: string;
+                    caption: string | null;
+                    content_type: string;
+                    /** @enum {string} */
+                    status: "processing" | "ready" | "rejected";
+                    /** @description Works for 5 minutes. Null until the file has passed its checks */
+                    url: string | null;
+                }[];
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            messages: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                body: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            requests_to_me: {
+                /** Format: uuid */
+                id: string;
+                what: string;
+                due_at: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                };
+                /** @enum {string} */
+                state: "open" | "answered" | "lapsed";
+            }[];
+            decision: {
+                /** @enum {string} */
+                outcome: "release" | "refund" | "not_upheld";
+                reason: string;
+                /** Format: date-time */
+                decided_at: string;
+            } | null;
+            review: {
+                /** @enum {string} */
+                outcome: "release" | "refund" | "not_upheld";
+                reason: string;
+                /** Format: date-time */
+                decided_at: string;
+            } | null;
+            /** @description Ask for a review before this. Null when I can’t, or already have */
+            review_until: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            agreed_terms_version: number | null;
+            /** @description The home as it was advertised when the renter agreed */
+            listing: components["schemas"]["AdvertisedHomeInput"] | null;
+        };
+        CaseForStaffInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            deal_id: string | null;
+            /** @enum {string} */
+            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+            /** @enum {string} */
+            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            assignee_id: string | null;
+            decide_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            clock_paused: boolean;
+            /** @enum {string} */
+            raised_by: "renter" | "landlord" | "agent" | "system";
+            security_reason: ("not_me" | "number_change_review" | "payout_account_stopped") | null;
+            priority: boolean;
+            close_reason: string | null;
+            /** @description What the partner holds for this deal now */
+            held: components["schemas"]["MoneyInput"];
+            can_decide: boolean;
+            cannot_decide_because: ("no_decision_needed" | "not_ready" | "awaiting_approval" | "on_hold" | "you_decided" | "you_approved" | "not_assigned") | null;
+            outcomes: ("release" | "refund" | "not_upheld")[];
+            parties: {
+                /** Format: uuid */
+                user_id: string;
+                /** @enum {string} */
+                role: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                name: string;
+                replied_at: string | null;
+                must_reply: boolean;
+                review_reason: string | null;
+                review_requested_at: string | null;
+            }[];
+            deal: {
+                /** Format: uuid */
+                id: string;
+                reference: string;
+                status: string;
+                move_in_on: string | null;
+                renter_confirmed_at: string | null;
+                landlord_confirmed_at: string | null;
+            } | null;
+            evidence: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                note: string | null;
+                files: {
+                    /** Format: uuid */
+                    media_id: string;
+                    caption: string | null;
+                    content_type: string;
+                    /** @enum {string} */
+                    status: "processing" | "ready" | "rejected";
+                    /** @description Works for 5 minutes. Null until the file has passed its checks */
+                    url: string | null;
+                }[];
+                /** Format: date-time */
+                created_at: string;
+                /** Format: uuid */
+                author_id: string;
+            }[];
+            messages: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                body: string;
+                /** Format: date-time */
+                created_at: string;
+                sender_id: string | null;
+            }[];
+            evidence_requests: {
+                /** Format: uuid */
+                id: string;
+                what: string;
+                due_at: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                };
+                /** @enum {string} */
+                state: "open" | "answered" | "lapsed";
+                /** Format: uuid */
+                user_id: string;
+            }[];
+            decisions: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                stage: "decision" | "review";
+                /** @enum {string} */
+                outcome: "release" | "refund" | "not_upheld";
+                reason: string;
+                /** Format: uuid */
+                decided_by: string;
+                /** @enum {string} */
+                approval: "not_required" | "pending" | "approved" | "rejected";
+                approved_by: string | null;
+                approval_reason: string | null;
+                /** Format: date-time */
+                created_at: string;
+                on_hold_until: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                } | null;
+                carried_out_at: string | null;
+            }[];
+            history: {
+                /** Format: date-time */
+                at: string;
+                action: string;
+                by: string;
+                reason: string | null;
+            }[];
+            terms: {
+                version: number;
+                agreed_at: string | null;
+                lines: {
+                    code: string;
+                    label: string;
+                    amount: components["schemas"]["MoneyInput"];
+                    payer: string;
+                    recipient: string;
+                }[];
+                renter_total: components["schemas"]["MoneyInput"];
+                landlord_net: components["schemas"]["MoneyInput"];
+                agent_net: components["schemas"]["MoneyInput"];
+                kribb_total: components["schemas"]["MoneyInput"];
+            } | null;
+            listing: components["schemas"]["AdvertisedHomeInput"] | null;
+            /** @description The deal’s messages as they were typed. Only for the assigned reviewer and case leads */
+            chat: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                kind: string;
+                text: string | null;
+                /** Format: date-time */
+                created_at: string;
+            }[] | null;
         };
         HomeBriefInput: {
             /** Format: uuid */
@@ -11129,6 +12569,321 @@ export interface components {
              * @description Twelve hours after sign-in, whatever happens. Also ends after 30 idle minutes.
              */
             session_expires_at: string;
+        };
+        CaseState: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            deal_id: string | null;
+            /** @enum {string} */
+            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+            /** @enum {string} */
+            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CaseStateForStaff: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            deal_id: string | null;
+            /** @enum {string} */
+            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+            /** @enum {string} */
+            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            assignee_id: string | null;
+            decide_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            clock_paused: boolean;
+        };
+        CaseDecisionState: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            stage: "decision" | "review";
+            /** @enum {string} */
+            outcome: "release" | "refund" | "not_upheld";
+            /** @enum {string} */
+            approval: "not_required" | "pending" | "approved" | "rejected";
+            on_hold_until: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            case: components["schemas"]["CaseStateForStaff"];
+        };
+        AdvertisedHome: {
+            /** Format: uuid */
+            listing_id: string;
+            version: number;
+            title: string;
+            description: string | null;
+            bedrooms: number | null;
+            bathrooms: number | null;
+            features: string[];
+            annual_rent: components["schemas"]["Money"];
+            caution_deposit: components["schemas"]["Money"] | null;
+            available_from: string | null;
+            area_name: string | null;
+            photos: {
+                room_label: string | null;
+                url: string;
+            }[];
+        };
+        Case: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            deal_id: string | null;
+            /** @enum {string} */
+            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+            /** @enum {string} */
+            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            raised_by: "renter" | "landlord" | "agent" | "system";
+            /** @enum {string} */
+            my_reply: "not_needed" | "waiting" | "sent";
+            evidence: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                note: string | null;
+                files: {
+                    /** Format: uuid */
+                    media_id: string;
+                    caption: string | null;
+                    content_type: string;
+                    /** @enum {string} */
+                    status: "processing" | "ready" | "rejected";
+                    /** @description Works for 5 minutes. Null until the file has passed its checks */
+                    url: string | null;
+                }[];
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            messages: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                body: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            requests_to_me: {
+                /** Format: uuid */
+                id: string;
+                what: string;
+                due_at: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                };
+                /** @enum {string} */
+                state: "open" | "answered" | "lapsed";
+            }[];
+            decision: {
+                /** @enum {string} */
+                outcome: "release" | "refund" | "not_upheld";
+                reason: string;
+                /** Format: date-time */
+                decided_at: string;
+            } | null;
+            review: {
+                /** @enum {string} */
+                outcome: "release" | "refund" | "not_upheld";
+                reason: string;
+                /** Format: date-time */
+                decided_at: string;
+            } | null;
+            /** @description Ask for a review before this. Null when I can’t, or already have */
+            review_until: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            agreed_terms_version: number | null;
+            /** @description The home as it was advertised when the renter agreed */
+            listing: components["schemas"]["AdvertisedHome"] | null;
+        };
+        CaseForStaff: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            deal_id: string | null;
+            /** @enum {string} */
+            kind: "listing_mismatch" | "landlord_backed_out" | "move_in_unconfirmed" | "cancellation" | "payment" | "security" | "other";
+            /** @enum {string} */
+            status: "awaiting_reply" | "evidence_requested" | "ready_to_decide" | "decided" | "review_requested" | "review_decided" | "closed";
+            reply_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            assignee_id: string | null;
+            decide_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            };
+            clock_paused: boolean;
+            /** @enum {string} */
+            raised_by: "renter" | "landlord" | "agent" | "system";
+            security_reason: ("not_me" | "number_change_review" | "payout_account_stopped") | null;
+            priority: boolean;
+            close_reason: string | null;
+            /** @description What the partner holds for this deal now */
+            held: components["schemas"]["Money"];
+            can_decide: boolean;
+            cannot_decide_because: ("no_decision_needed" | "not_ready" | "awaiting_approval" | "on_hold" | "you_decided" | "you_approved" | "not_assigned") | null;
+            outcomes: ("release" | "refund" | "not_upheld")[];
+            parties: {
+                /** Format: uuid */
+                user_id: string;
+                /** @enum {string} */
+                role: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                name: string;
+                replied_at: string | null;
+                must_reply: boolean;
+                review_reason: string | null;
+                review_requested_at: string | null;
+            }[];
+            deal: {
+                /** Format: uuid */
+                id: string;
+                reference: string;
+                status: string;
+                move_in_on: string | null;
+                renter_confirmed_at: string | null;
+                landlord_confirmed_at: string | null;
+            } | null;
+            evidence: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                note: string | null;
+                files: {
+                    /** Format: uuid */
+                    media_id: string;
+                    caption: string | null;
+                    content_type: string;
+                    /** @enum {string} */
+                    status: "processing" | "ready" | "rejected";
+                    /** @description Works for 5 minutes. Null until the file has passed its checks */
+                    url: string | null;
+                }[];
+                /** Format: date-time */
+                created_at: string;
+                /** Format: uuid */
+                author_id: string;
+            }[];
+            messages: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                body: string;
+                /** Format: date-time */
+                created_at: string;
+                sender_id: string | null;
+            }[];
+            evidence_requests: {
+                /** Format: uuid */
+                id: string;
+                what: string;
+                due_at: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                };
+                /** @enum {string} */
+                state: "open" | "answered" | "lapsed";
+                /** Format: uuid */
+                user_id: string;
+            }[];
+            decisions: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                stage: "decision" | "review";
+                /** @enum {string} */
+                outcome: "release" | "refund" | "not_upheld";
+                reason: string;
+                /** Format: uuid */
+                decided_by: string;
+                /** @enum {string} */
+                approval: "not_required" | "pending" | "approved" | "rejected";
+                approved_by: string | null;
+                approval_reason: string | null;
+                /** Format: date-time */
+                created_at: string;
+                on_hold_until: {
+                    /** Format: date-time */
+                    at: string;
+                    display_lagos: string;
+                } | null;
+                carried_out_at: string | null;
+            }[];
+            history: {
+                /** Format: date-time */
+                at: string;
+                action: string;
+                by: string;
+                reason: string | null;
+            }[];
+            terms: {
+                version: number;
+                agreed_at: string | null;
+                lines: {
+                    code: string;
+                    label: string;
+                    amount: components["schemas"]["Money"];
+                    payer: string;
+                    recipient: string;
+                }[];
+                renter_total: components["schemas"]["Money"];
+                landlord_net: components["schemas"]["Money"];
+                agent_net: components["schemas"]["Money"];
+                kribb_total: components["schemas"]["Money"];
+            } | null;
+            listing: components["schemas"]["AdvertisedHome"] | null;
+            /** @description The deal’s messages as they were typed. Only for the assigned reviewer and case leads */
+            chat: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                from: "renter" | "landlord" | "agent" | "subject" | "staff" | "system";
+                kind: string;
+                text: string | null;
+                /** Format: date-time */
+                created_at: string;
+            }[] | null;
         };
         HomeBrief: {
             /** Format: uuid */

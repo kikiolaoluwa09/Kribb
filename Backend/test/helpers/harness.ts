@@ -32,7 +32,7 @@ export interface HarnessOptions {
 }
 
 /** Ports the real modules bind, so the test world leaves them alone. */
-const BINDS: Record<string, string[]> = { listings: ['listings'], 'deal-room': ['mandates', 'inspections', 'deals'], terms: ['terms'], payments: ['payments', 'settlement', 'payoutAccounts', 'approvals'] };
+const BINDS: Record<string, string[]> = { listings: ['listings'], 'deal-room': ['mandates', 'inspections', 'deals'], terms: ['terms'], payments: ['payments', 'settlement', 'payoutAccounts', 'approvals'], cases: ['cases'] };
 
 /** The whole application on its own database, with a test clock and controllable facts. Call at the top of a file. */
 export const useHarness = (o: HarnessOptions = {}): Harness => {
