@@ -8590,6 +8590,1195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/deals/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start paying for a home
+         * @description The amount comes from the terms you agreed to. Gives a bank account or a card page for exactly that amount, open until the pay-by time.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        method: "bank_transfer" | "card";
+                        /** @description The version on the screen */
+                        terms_version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Payment"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my payments */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Payment"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My payments, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: string;
+                    sort?: "newest";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Payment"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell us about a problem with a payment
+         * @description Finance looks into it. It doesn’t move any money by itself.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        reason: "paid_not_shown" | "paid_twice" | "wrong_amount" | "refund_missing" | "other";
+                        details?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentReport"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/move-in/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the move-in (renter or landlord)
+         * @description From the move-in date. When both have confirmed and there is no open case, the money is released. It can’t be taken back; raise a case instead.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveIn"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel before the move-in date
+         * @description If the landlord cancels, the renter gets everything back. If the renter asks, the landlord has 2 working days to agree; after that a case is opened.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Cancellation"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/cancellation/{cancellationId}/agree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree to the cancellation (landlord): the renter gets everything back */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    cancellationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Cancellation"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{id}/cancellation/{cancellationId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline the cancellation (landlord): a case is opened */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                    cancellationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Cancellation"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payout-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where I am paid */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["PayoutAccount"][];
+                            /** @description After a number change, nothing can be added until then */
+                            frozen_until: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Add a payout account
+         * @description The name on it must be your verified name. It starts after 48 hours; until then money goes to the old one. We keep only the last four digits.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        bank_code: string;
+                        account_number: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutAccount"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payout-accounts/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop this change
+         * @description For an account you didn’t add. It is removed, you’re signed out everywhere, and sign-in stays locked until our team has checked with you.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutAccount"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my payouts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Payout"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My rental income */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Income"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My commission */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "month" | "quarter" | "year";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Earnings"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a statement of what I was paid
+         * @description Up to 366 days. The link works for 15 minutes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        /** @enum {string} */
+                        format: "pdf" | "csv";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Statement"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my receipts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Receipt"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receipts/{id}.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my receipts, as a PDF */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description application/pdf */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Differences between the partner and our books */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Left out: everything not resolved */
+                    status?: "open" | "awaiting_approval" | "resolved";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Reconciliation"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ops/reconciliation/items/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle a difference (two people)
+         * @description One person proposes with a reason and evidence. Another approves or rejects. Approving posts the correction as a new journal and lets the deal go on.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "propose";
+                        reason: string;
+                        /** @description Where to look: a partner ticket, a statement line */
+                        evidence: string;
+                        correction: {
+                            /** @enum {string} */
+                            kind: "none";
+                        } | {
+                            /** @enum {string} */
+                            kind: "float_topup";
+                            amount: number;
+                        } | {
+                            /** @enum {string} */
+                            kind: "partner_fee";
+                            amount: number;
+                        } | {
+                            /** @enum {string} */
+                            kind: "partner_difference";
+                            amount: number;
+                            /** @enum {string} */
+                            direction: "partner_has_more" | "partner_has_less";
+                        };
+                    } | {
+                        /** @enum {string} */
+                        action: "approve";
+                        reason: string;
+                    } | {
+                        /** @enum {string} */
+                        action: "reject";
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationItem"];
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/sms": {
         parameters: {
             query?: never;
@@ -8703,6 +9892,62 @@ export interface paths {
         trace?: never;
     };
     "/webhooks/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            received: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                "4XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                "5XX": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/payments": {
         parameters: {
             query?: never;
             header?: never;
@@ -9511,6 +10756,217 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        PaymentInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            purpose: "deal" | "pass" | "boost_pack" | "seat";
+            deal_id: string | null;
+            amount: components["schemas"]["MoneyInput"];
+            /** @enum {string} */
+            method: "bank_transfer" | "card";
+            /**
+             * @description This payment only
+             * @enum {string}
+             */
+            status: "awaiting_transfer" | "processing" | "confirmed" | "failed" | "returned" | "expired";
+            /**
+             * @description Where the deal’s money is now
+             * @enum {string}
+             */
+            money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+            money_location: string | null;
+            /** @description Pay the exact amount into it before it expires */
+            bank_account: {
+                bank: string;
+                number: string;
+                name: string;
+            } | null;
+            /** @description The partner’s own card page */
+            checkout_url: string | null;
+            pay_before: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** @description Show this instead of any way to pay again */
+            message: string | null;
+            failure_reason: string | null;
+            refunds: {
+                /** Format: uuid */
+                id: string;
+                amount: components["schemas"]["MoneyInput"];
+                /** @enum {string} */
+                status: "processing" | "refunded";
+            }[];
+            receipt_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CancellationInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deal_id: string;
+            /** @enum {string} */
+            requested_by: "renter" | "landlord";
+            /** @enum {string} */
+            status: "pending" | "agreed" | "declined" | "case_opened" | "not_upheld";
+            reason: string | null;
+            answer_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            case_id: string | null;
+            /** @enum {string} */
+            deal_status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            /** @enum {string} */
+            money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+        };
+        MoveInInput: {
+            /** Format: uuid */
+            deal_id: string;
+            /** @enum {string} */
+            status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            /** @enum {string} */
+            money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+            renter_confirmed: boolean;
+            landlord_confirmed: boolean;
+        };
+        PayoutInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string | null;
+            /** Format: uuid */
+            deal_id: string;
+            amount: components["schemas"]["MoneyInput"];
+            /** @enum {string} */
+            status: "waiting_for_account" | "payout_processing" | "paid" | "payout_failed";
+            action: ("add_payout_account" | "fix_payout_account") | null;
+            failure_reason: string | null;
+            account_last4: string | null;
+            attempt: number;
+            paid_at: string | null;
+            receipt_id: string | null;
+        };
+        PayoutAccountInput: {
+            /** Format: uuid */
+            id: string;
+            bank_code: string;
+            last4: string;
+            account_name: string;
+            /** @enum {string} */
+            status: "security_wait" | "active" | "stopped" | "name_mismatch" | "replaced";
+            active_from: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** @description Shows “Stop this change” */
+            can_stop: boolean;
+        };
+        ReceiptInput: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            kind: "payment" | "refund" | "pass" | "payout";
+            /** Format: date-time */
+            issued_at: string;
+            total: components["schemas"]["MoneyInput"];
+            lines: {
+                code: string;
+                label: string;
+                amount: components["schemas"]["MoneyInput"];
+                vat_included?: {
+                    amount: components["schemas"]["MoneyInput"];
+                    bps: number;
+                };
+            }[];
+        };
+        IncomeInput: {
+            /** @description Released and not paid by the bank yet */
+            on_its_way: components["schemas"]["MoneyInput"];
+            received_this_year: components["schemas"]["MoneyInput"];
+            /** @description Caution deposits paid to you, which you owe back at the end of each tenancy */
+            deposits_held: components["schemas"]["MoneyInput"];
+            /** @description The last 12 months, oldest first */
+            by_month: {
+                /** @description YYYY-MM, Lagos */
+                month: string;
+                amount: components["schemas"]["MoneyInput"];
+            }[];
+            /** @description Paid by the renter and not released yet */
+            waiting: {
+                /** Format: uuid */
+                deal_id: string;
+                reference: string;
+                move_in_on: string | null;
+                /** @enum {string} */
+                money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+                amount: components["schemas"]["MoneyInput"];
+            }[];
+            payouts: components["schemas"]["PayoutInput"][];
+        };
+        EarningsInput: {
+            /** @enum {string} */
+            period: "month" | "quarter" | "year";
+            /** @description Paid to you this month, quarter or year so far */
+            released: components["schemas"]["MoneyInput"];
+            /** @description The last 12 months, oldest first */
+            by_month: {
+                /** @description YYYY-MM, Lagos */
+                month: string;
+                amount: components["schemas"]["MoneyInput"];
+            }[];
+            /** @description On its way, and waiting for a move-in */
+            still_to_come: components["schemas"]["MoneyInput"];
+            on_its_way: components["schemas"]["MoneyInput"];
+            /** @description Paid by the renter and not released yet */
+            waiting: {
+                /** Format: uuid */
+                deal_id: string;
+                reference: string;
+                move_in_on: string | null;
+                /** @enum {string} */
+                money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+                amount: components["schemas"]["MoneyInput"];
+            }[];
+            payouts: components["schemas"]["PayoutInput"][];
+        };
+        ReconciliationItemInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "amount_differs" | "unknown_at_kribb" | "missing_at_partner" | "balance_short";
+            ref: string;
+            deal_id: string | null;
+            expected: components["schemas"]["MoneyInput"] | null;
+            actual: components["schemas"]["MoneyInput"] | null;
+            /** @enum {string} */
+            status: "open" | "awaiting_approval" | "resolved";
+            resolution: string | null;
+            /** Format: date-time */
+            created_at: string;
+            resolved_at: string | null;
+        };
+        ReconciliationInput: {
+            /** @description Held for, or owed to, everyone but Kribb */
+            owed_to_others: components["schemas"]["MoneyInput"];
+            must_be_at_partner: components["schemas"]["MoneyInput"];
+            runs: {
+                /** Format: date */
+                for_date: string;
+                /** @enum {string} */
+                status: "running" | "matched" | "mismatched";
+                finished_at: string | null;
+                totals: {
+                    [key: string]: unknown;
+                };
+            }[];
+            items: components["schemas"]["ReconciliationItemInput"][];
+        };
         TermsInput: {
             version: number;
             /** @enum {string} */
@@ -9573,6 +11029,17 @@ export interface components {
                 };
                 request_id: string;
             };
+        };
+        PaymentReportInput: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            status: "open";
+        };
+        StatementInput: {
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
         };
         SignedIn: {
             access_token: string;
@@ -10323,6 +11790,217 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        Payment: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            purpose: "deal" | "pass" | "boost_pack" | "seat";
+            deal_id: string | null;
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            method: "bank_transfer" | "card";
+            /**
+             * @description This payment only
+             * @enum {string}
+             */
+            status: "awaiting_transfer" | "processing" | "confirmed" | "failed" | "returned" | "expired";
+            /**
+             * @description Where the deal’s money is now
+             * @enum {string}
+             */
+            money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+            money_location: string | null;
+            /** @description Pay the exact amount into it before it expires */
+            bank_account: {
+                bank: string;
+                number: string;
+                name: string;
+            } | null;
+            /** @description The partner’s own card page */
+            checkout_url: string | null;
+            pay_before: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** @description Show this instead of any way to pay again */
+            message: string | null;
+            failure_reason: string | null;
+            refunds: {
+                /** Format: uuid */
+                id: string;
+                amount: components["schemas"]["Money"];
+                /** @enum {string} */
+                status: "processing" | "refunded";
+            }[];
+            receipt_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Cancellation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deal_id: string;
+            /** @enum {string} */
+            requested_by: "renter" | "landlord";
+            /** @enum {string} */
+            status: "pending" | "agreed" | "declined" | "case_opened" | "not_upheld";
+            reason: string | null;
+            answer_by: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            case_id: string | null;
+            /** @enum {string} */
+            deal_status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            /** @enum {string} */
+            money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+        };
+        MoveIn: {
+            /** Format: uuid */
+            deal_id: string;
+            /** @enum {string} */
+            status: "INQUIRY" | "NEGOTIATING" | "TERMS_PENDING_LANDLORD" | "AWAITING_PAYMENT" | "PAYMENT_PROCESSING" | "PAYMENT_EXPIRED" | "FUNDED" | "CANCELLATION_REQUESTED" | "DISPUTED" | "AWAITING_MOVE_IN_CONFIRMATION" | "RELEASE_APPROVED" | "SETTLEMENT_PROCESSING" | "PAYOUT_FAILED" | "SETTLEMENT_EXCEPTION" | "SETTLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED" | "CLOSED_PASSED" | "CLOSED_BEFORE_PAYMENT";
+            /** @enum {string} */
+            money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+            renter_confirmed: boolean;
+            landlord_confirmed: boolean;
+        };
+        Payout: {
+            /** Format: uuid */
+            id: string;
+            reference: string | null;
+            /** Format: uuid */
+            deal_id: string;
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            status: "waiting_for_account" | "payout_processing" | "paid" | "payout_failed";
+            action: ("add_payout_account" | "fix_payout_account") | null;
+            failure_reason: string | null;
+            account_last4: string | null;
+            attempt: number;
+            paid_at: string | null;
+            receipt_id: string | null;
+        };
+        PayoutAccount: {
+            /** Format: uuid */
+            id: string;
+            bank_code: string;
+            last4: string;
+            account_name: string;
+            /** @enum {string} */
+            status: "security_wait" | "active" | "stopped" | "name_mismatch" | "replaced";
+            active_from: {
+                /** Format: date-time */
+                at: string;
+                display_lagos: string;
+            } | null;
+            /** @description Shows “Stop this change” */
+            can_stop: boolean;
+        };
+        Receipt: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            kind: "payment" | "refund" | "pass" | "payout";
+            /** Format: date-time */
+            issued_at: string;
+            total: components["schemas"]["Money"];
+            lines: {
+                code: string;
+                label: string;
+                amount: components["schemas"]["Money"];
+                vat_included?: {
+                    amount: components["schemas"]["Money"];
+                    bps: number;
+                };
+            }[];
+        };
+        Income: {
+            /** @description Released and not paid by the bank yet */
+            on_its_way: components["schemas"]["Money"];
+            received_this_year: components["schemas"]["Money"];
+            /** @description Caution deposits paid to you, which you owe back at the end of each tenancy */
+            deposits_held: components["schemas"]["Money"];
+            /** @description The last 12 months, oldest first */
+            by_month: {
+                /** @description YYYY-MM, Lagos */
+                month: string;
+                amount: components["schemas"]["Money"];
+            }[];
+            /** @description Paid by the renter and not released yet */
+            waiting: {
+                /** Format: uuid */
+                deal_id: string;
+                reference: string;
+                move_in_on: string | null;
+                /** @enum {string} */
+                money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+                amount: components["schemas"]["Money"];
+            }[];
+            payouts: components["schemas"]["Payout"][];
+        };
+        Earnings: {
+            /** @enum {string} */
+            period: "month" | "quarter" | "year";
+            /** @description Paid to you this month, quarter or year so far */
+            released: components["schemas"]["Money"];
+            /** @description The last 12 months, oldest first */
+            by_month: {
+                /** @description YYYY-MM, Lagos */
+                month: string;
+                amount: components["schemas"]["Money"];
+            }[];
+            /** @description On its way, and waiting for a move-in */
+            still_to_come: components["schemas"]["Money"];
+            on_its_way: components["schemas"]["Money"];
+            /** @description Paid by the renter and not released yet */
+            waiting: {
+                /** Format: uuid */
+                deal_id: string;
+                reference: string;
+                move_in_on: string | null;
+                /** @enum {string} */
+                money_status: "none" | "payment_processing" | "held" | "release_approved" | "payout_processing" | "paid" | "payout_failed" | "refund_processing" | "refunded" | "disputed" | "under_review";
+                amount: components["schemas"]["Money"];
+            }[];
+            payouts: components["schemas"]["Payout"][];
+        };
+        ReconciliationItem: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "amount_differs" | "unknown_at_kribb" | "missing_at_partner" | "balance_short";
+            ref: string;
+            deal_id: string | null;
+            expected: components["schemas"]["Money"] | null;
+            actual: components["schemas"]["Money"] | null;
+            /** @enum {string} */
+            status: "open" | "awaiting_approval" | "resolved";
+            resolution: string | null;
+            /** Format: date-time */
+            created_at: string;
+            resolved_at: string | null;
+        };
+        Reconciliation: {
+            /** @description Held for, or owed to, everyone but Kribb */
+            owed_to_others: components["schemas"]["Money"];
+            must_be_at_partner: components["schemas"]["Money"];
+            runs: {
+                /** Format: date */
+                for_date: string;
+                /** @enum {string} */
+                status: "running" | "matched" | "mismatched";
+                finished_at: string | null;
+                totals: {
+                    [key: string]: unknown;
+                };
+            }[];
+            items: components["schemas"]["ReconciliationItem"][];
+        };
         Terms: {
             version: number;
             /** @enum {string} */
@@ -10385,6 +12063,17 @@ export interface components {
                 };
                 request_id: string;
             };
+        };
+        PaymentReport: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            status: "open";
+        };
+        Statement: {
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
         };
     };
     responses: never;
