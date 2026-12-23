@@ -2,6 +2,121 @@
 
 Newest first. Each prompt adds a section.
 
+## 04. Versioned terms and itemised fees
+
+**Built.** The fee engine, frozen terms versions, landlord approval with the 36-hour hold, renter agreement, changes, declines, renter proposals, the agreement PDF, and each role's view of the money. The code is in `src/modules/terms/`, and the views are in `src/policies/terms-view.ts`.
+
+**Port bound.** `terms`. Accepting a bid now works in the running app. Approval still fails with `PAYOUT_ACCOUNT_REQUIRED` until 05 binds `payoutAccounts`.
+
+**Contracts changed (all additive).** `DealPort.parties`; `TermsPort.proposal`; optional dates and `proposedBy` on `TermsView`; the line code `fee_vat`, which nothing uses unless Q22 puts VAT on top; the events below. `Config.getEntry` also returns the date a value took effect. `GET /v1/deals/{id}` has `money` and `terms.proposed_version`.
+
+**Events emitted.** `terms.version_created`, `terms.pending_approval`, `terms.changed`, `payment.due`. Only the first has an amount, and it never leaves the server.
+
+**Job.** `terms.agreements_waiting`, every 5 minutes, makes any agreement whose job was lost. Normally `terms.version_created` starts it.
+
+**Migration.** `0004_terms.sql` adds two indexes, three checks and the trigger `frozen_terms`. The note in the file says how to undo it.
+
+**Config keys and environment keys added.** None.
+
+**Metrics and alerts.** `kribb_terms_events_total` and `kribb_terms_agreements_waiting`, with rules in `ops/alerts.yml`.
+
+**New gaps.** G-98 to G-105. **G-98 blocks launch.** G-99, G-100 and G-101 need an answer.
+
+### What other prompts need to know
+
+- **05 payments:** read `terms.agreed(dealId)` and charge its `renterTotal`. It is null whenever nothing may be paid, including after a change the renter hasn't agreed to. A proposal doesn't affect it. Pay out `landlordNet`, `agentNet` and `kribbTotal`; they add up to `renterTotal`. A landlord's cost is a negative line. When `pay_by` passes, release the hold: nothing here does.
+- **06 cases:** `terms.get(dealId, version)` returns any version with its `configSnapshot`. Don't show the snapshot to the parties.
+- **07 plans:** `planFor` and `directFeeBps` are asked when each version is made. Never call this module when a plan changes.
+- **10 notifications:** `terms.pending_approval` goes to the landlord once the agreement exists. `payment.due` goes to the renter.
+- **12 console:** warn before setting `fees.commission_cap_bps` below the commission of live mandates (G-104).
+- **Q22:** VAT on top is a change to `extraLines` in `src/open-policies/fee-vat.ts` and nothing else. Use the code `fee_vat`, positive for the renter and negative for the landlord.
+- **App:** `PUT /v1/deals/{id}/terms` needs `If-Match` with the deal's version. `agreement` is null for a few seconds after a version is made; approving or agreeing in that time gives `STATE_CHANGED`.
+
+### Not tested here
+
+- Real payout accounts, payments and plans. Tests stand in for them.
+- The specification wasn't available, only the prompt. `FR-9.6`, `FR-9.9`, `FR-9.10` and `FR-11.2` are matched by topic. **Check them against the specification.**
+
+## 03. Deal room: mandates, bids and inspections
+
+**Built.** Mandate applications, invitations, offers, extensions and endings; deals, chat with contact details hidden, and a view for each role; offers and counters; free times, visit requests, answers, no-shows, calendar files, the agenda and free times for agents. The code is in `src/modules/deal-room/`.
+
+**Ports bound.** `mandates`, `inspections`, `deals`.
+
+**Contracts changed (all additive).** `IdentityPort.inspectionHours` and `agentAreas`; `ListingPort.summaries`, `seekingAgent`, `approximateLocation`, `lockForMandate` and `setShowingMode`; `ListingForDeal.pauseReason`; `DealPort.messagesForCase`; `InspectionPort.forViewer`; the events below. The state machine has a second T1 row, `lead_contacted`, for `openFromLead`. `patchDeal` in `src/domain/deal/transition-deal.ts` writes every deal field except the status.
+
+**Events emitted.** `mandate.applied`, `.shortlisted`, `.offered`, `.answered`, `.not_chosen`, `.started`, `.extended`, `.expiring`, `.ended`; `bid.created`, `.accepted`, `.withdrawn`, `.expired`, `.expiring`; `inspection.requested`, `.suggested`, `.confirmed`, `.declined`, `.rescheduled`, `.cancelled`, `.lapsed`, `.completed`, `.no_show`, `.reminder`; `deal.message.created`. They carry IDs and times only: no text, amount or address. It listens to `listing.status_changed`, `entitlement.started` and `entitlement.ended`.
+
+**Jobs (Lagos time).** `bids.expire` and `inspections.lapse` every minute; `bids.expiring_reminder`, `inspections.reminders` and `mandates.offer_lapse` every 5 minutes; `inspections.complete` every 15 minutes; `mandates.expire` 00:10.
+
+**Migration.** `0003_deal_room.sql` adds columns, indexes and checks. Fix forward.
+
+**Config keys added.** `mandate.max_months`, `mandate.expiry_notice_days`, `deal.chat_days_after_close`, `bid.move_in_days`, `bid.remind_hours`, `inspection.rules`. No environment keys.
+
+**Metrics and alerts.** `kribb_mandate_events_total`, `kribb_bid_events_total`, `kribb_inspection_events_total`, `kribb_masked_messages_total`, with rules in `ops/alerts.yml`.
+
+**New gaps.** G-82 to G-97. G-83, G-93, G-94, G-95 and G-97 need an answer.
+
+### What other prompts need to know
+
+- **04 terms:** bind `terms`. **Until then, accepting a bid fails and changes nothing.** `buildForDeal(dealId, 'system', tx)` runs in the transaction that accepts the bid, after the deal has moved to `TERMS_PENDING_LANDLORD`. Read the price from `deals.acceptedBid`. Ask `mandates.forDeal` for the commission line: null means there is none (E7).
+- **05 payments:** use `inspections.hasConfirmedOnDeal` for G-37. Phone numbers appear in `GET /v1/deals/{id}` by status alone, so there is nothing to switch on. When you hold or let a home, the other deals follow `listing.status_changed`.
+- **06 cases:** `deals.messagesForCase` returns the original text of hidden messages. Call it only for staff on that case, and audit it.
+- **07 plans:** emit `entitlement.started` and `entitlement.ended`. They reorder a pass holder's open deals.
+- **08 agent CRM:** `deals.openFromLead` doesn't ask whether the renter agreed to be contacted. Check that first.
+- **10 notifications:** no event has an address. Ask `inspections.forViewer(id, userId)` when you send, and use its `addressLine` only if it isn't null.
+- **11 privacy:** this module holds pitches, notes, reasons and messages, with the originals of hidden ones encrypted. Deleting old chats is yours (G-89).
+- **App:** a visit moved by the host needs the host's confirmation again (G-93). `If-Match` is optional on accept, proceed and pass.
+
+### Not tested here
+
+- Real terms, plans, payments and cases. Tests stand in for them.
+- Load on the free-times and deal pages.
+
+## 02. Listings, review and discovery
+
+**Built.** Drafts, photos, video, documents, submission, review, versions, availability, pause and archive, agent edits and undo, live limits, feed, search, map, home detail, share links and the public preview, saved homes and searches with alerts, reports, and hourly statistics. The code is in `src/modules/listings/`. Uploads now read HEIC and make WebP sizes.
+
+**Ports bound.** `listings`.
+
+**Contracts changed (all additive).** `ListingPort.mandateChanged`, `SponsoredPort.boostedIds`, `DealPort.openOnListing`, `IdentityPort.preferences` (with `RenterPreferences`), `VideoProvider.remove`, `VideoEvent`, and the events below. The defaults answer "none" for each.
+
+**Events emitted.** `listing.published`, `listing.status_changed`, `listing.approved`, `listing.changes_requested`, `listing.availability_check`, `listing.edited_by_agent`, `listing.reported`, `saved_search.match`, `early_access.new_home`. `media.ready` comes from the upload service. Internal: `listing.geocode_requested`, `listing.early_access_ended`, `video.discarded`.
+
+**Jobs (Lagos time).** `listings.freshness` 08:00; `saved_searches.daily` 18:00; `listings.early_access_release` every 5 minutes; `stats.rollup` hourly; `listings.locate_waiting` hourly at :20, for addresses saved while maps were down. `saved_searches.instant` runs on `listing.published`.
+
+**Migration.** `0002_listings.sql` adds columns, indexes, checks and three tables (`listing_documents`, `listing_activity`, `saved_search_matches`). Fix forward.
+
+**Config keys added.** `listing.max_photos`, `listing.similar`, `listing.max_saved_searches`, `listing.review_hours`, `listing.public_pin_offset_m`, `listing.features`.
+
+**Environment keys added.** `MAPS_API_KEY`, `MAPS_GEOCODE_URL`, `MAPS_PLACES_URL`, `VIDEO_TOKEN_ID`, `VIDEO_TOKEN_SECRET`, `VIDEO_WEBHOOK_SECRET`, `VIDEO_BASE_URL`. Production needs the maps key and the video token.
+
+**New dependency.** `heic-decode`, because `sharp` can't read iPhone photos. It uses `libheif-js`, which is LGPL-3.0. **Check that this suits you.**
+
+**Metrics and alerts.** `kribb_listing_transitions_total`, `kribb_listing_reports_total`, `kribb_listing_reviews_overdue`, `kribb_media_total`, with rules in `ops/alerts.yml`.
+
+**Performance.** With 10,000 live homes every search, map and detail target is met. Times and query plans are in `docs/performance/listings.md`.
+
+**New gaps.** G-66 to G-81.
+
+### What other prompts need to know
+
+- **03 mandates and deals:** in the transaction that starts, changes or ends a mandate, call `listings.mandateChanged(id, tx)`, and `goLiveIfApproved(id, tx)` when it starts. Prices in search depend on it. On `listing.status_changed` to `archived`, `rejected` or `let`, close the open deals (T30). With reason `report`, mark deals before payment as held (E21), also when `from` and `to` are the same (G-71). Implement `deals.openOnListing`. Statistics count `question_asked`, `inspection_requested` and `offer_made` from `deal.state_changed`.
+- **04, 05:** `hold`, `releaseHold`, `markUnavailable` and `markLet` are safe to repeat for the same deal and throw `LISTING_HELD` for another. The total shown in search is a guide: your terms decide what is charged.
+- **07 plans:** bind `sponsored.boostedIds`. Call `pauseOverLimit` and `resumePlanPaused` with the new limit in the same transaction as the plan change. `can(userId, 'early_access')` and `'fast_listing_review'` are asked on every request, so nothing needs clearing.
+- **08 agent CRM:** add agent metrics as a job of your own: a job name has one handler, and `stats.rollup` is taken.
+- **10 notifications:** before sending `early_access.new_home` or `saved_search.match`, ask `listings.isVisibleTo` again. A pass may have ended or the home gone. Put no address in a message.
+- **11 privacy:** this module holds saved homes, saved and recent searches, reports, and the edit log of landlords and agents, all by user ID. `listing_activity` holds no user ID and is emptied after 7 days.
+- **12 console:** open a document at `/v1/ops/verifications/{check_id}`. Approving a listing needs `If-Match`, and its documents and the landlord's identity approved first.
+- **App:** send the file, then name it (G-75). Always label `sponsored: true`. Keep the filters the same when sending a cursor.
+
+### Not tested here
+
+- The maps and video adapters against the real providers. They are tested against a local server, from the public documents.
+- Real inspections, mandates, plans and boosts. Tests stand in for them until 03 and 07.
+- Photos ready within 30 seconds under load.
+- The specification wasn't available, only the prompt. `FR-3.x` to `FR-7.x` tags in test titles are matched by topic. **Check them against the specification.**
+
 ## 01. Sign-in, profiles and verification
 
 **Built.** Phone sign-in, sessions, roles and mode switch, step-up, number change, "This wasn't me", profiles and preferences, public agent pages, identity, LASRERA and document checks, staff sign-in, and the SMS and identity provider adapters. The code is in `src/modules/auth/`.

@@ -47,6 +47,59 @@ groups:
         for: 10m
         labels: { severity: ticket }
         annotations: { summary: "More than 20% of identity provider calls fail. Checks are queued." }
+  - name: kribb-listings
+    rules:
+      - alert: ListingReviewsOverdue
+        expr: max(kribb_listing_reviews_overdue) > 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "Listings have waited longer than the review target (72 hours, or 48)" }
+      - alert: ScamReportsSpike
+        expr: sum(increase(kribb_listing_reports_total{reason=~"scam|asked_to_pay_outside"}[1h])) > 10
+        labels: { severity: page }
+        annotations: { summary: "Many homes are being reported as scams. Reviewers can pause them at once." }
+      - alert: MediaFailing
+        expr: sum by (kind) (rate(kribb_media_total{result!="ready"}[30m])) / sum by (kind) (rate(kribb_media_total[30m])) > 0.3
+        for: 30m
+        labels: { severity: ticket }
+        annotations: { summary: "More than 30% of listing {{ $labels.kind }} uploads fail" }
+      - alert: MapsOrVideoFailing
+        expr: sum by (provider) (rate(kribb_provider_calls_total{provider=~"maps|video",result!="ok"}[10m])) / sum by (provider) (rate(kribb_provider_calls_total{provider=~"maps|video"}[10m])) > 0.2
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { summary: "More than 20% of {{ $labels.provider }} calls fail" }
+  - name: kribb-deal-room
+    rules:
+      - alert: ContactSharingSpike
+        expr: sum(increase(kribb_masked_messages_total[1h])) > 100
+        labels: { severity: ticket }
+        annotations: { summary: "Many people are typing phone or bank details into chat before payment" }
+      - alert: NoVisitsConfirmed
+        expr: sum(increase(kribb_inspection_events_total{event="requested"}[6h])) > 20 and sum(increase(kribb_inspection_events_total{event="confirmed"}[6h])) == 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "Visits are being asked for but none confirmed. Check notifications and the confirm endpoint." }
+      - alert: OffersNeverAccepted
+        expr: sum(increase(kribb_bid_events_total{event="created"}[24h])) > 50 and sum(increase(kribb_bid_events_total{event="accepted"}[24h])) == 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "Offers are being made but none accepted. Check that terms can be built." }
+  - name: kribb-terms
+    rules:
+      - alert: AgreementsNotMade
+        expr: max(kribb_terms_agreements_waiting) > 0
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "Tenancy agreements are not being made, so landlords can't approve and renters can't pay" }
+      - alert: CommissionAboveCap
+        expr: increase(kribb_terms_events_total{event="refused_commission_cap"}[10m]) > 0
+        labels: { severity: page }
+        annotations: { summary: "Offers can't be accepted: a mandate's commission is above fees.commission_cap_bps (G-104)" }
+      - alert: TermsNeverApproved
+        expr: sum(increase(kribb_terms_events_total{event="created"}[24h])) > 20 and sum(increase(kribb_terms_events_total{event="approved"}[24h])) == 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations: { summary: "Terms are being made but none approved. Check payout accounts and agreements." }
   - name: kribb-service
     rules:
       - alert: ApiErrors

@@ -9,6 +9,8 @@ export interface Config {
   getConfig<K extends ConfigKey>(key: K, at: Date): Promise<ConfigValue<K>>;
   /** The same, from the loaded cache, for contract methods that must answer synchronously. */
   peek<K extends ConfigKey>(key: K, at: Date): ConfigValue<K>;
+  /** The value and the date it took effect, for a record that must be explained years later. */
+  getEntry<K extends ConfigKey>(key: K, at: Date): Promise<{ value: ConfigValue<K>; effectiveFrom: Date }>;
   /** Called at start-up and on `config.changed`. */
   refresh(): Promise<void>;
 }
@@ -36,18 +38,18 @@ export const createConfig = (db: Db): Config => {
     rows = next;
     loadedAt = performance.now();
   };
-  const peek = <K extends ConfigKey>(key: K, at: Date): ConfigValue<K> => {
+  const entry = <K extends ConfigKey>(key: K, at: Date): { value: ConfigValue<K>; effectiveFrom: Date } => {
     if (!rows) throw new Error('config is not loaded');
     const row = rows.get(key)?.findLast((r) => r.from <= at.getTime());
     if (!row) throw new Error(`config ${key} has no approved value`);
-    return row.value as ConfigValue<K>;
+    return { value: row.value as ConfigValue<K>, effectiveFrom: new Date(row.from) };
   };
+  const peek = <K extends ConfigKey>(key: K, at: Date): ConfigValue<K> => entry(key, at).value;
+  const fresh = async () => { if (!rows || performance.now() - loadedAt > MAX_AGE_MS) await (loading ??= load().finally(() => { loading = null; })); };
   return {
     peek,
     refresh: load,
-    async getConfig(key, at) {
-      if (!rows || performance.now() - loadedAt > MAX_AGE_MS) await (loading ??= load().finally(() => { loading = null; }));
-      return peek(key, at);
-    },
+    async getConfig(key, at) { await fresh(); return peek(key, at); },
+    async getEntry(key, at) { await fresh(); return entry(key, at); },
   };
 };

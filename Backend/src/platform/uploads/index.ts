@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { fileTypeFromBuffer } from 'file-type';
+import decodeHeic from 'heic-decode';
 import sharp from 'sharp';
 import type { MalwareScanner, ObjectStorage } from '../../contracts/adapters.js';
 import type { Tx, Uuid } from '../../contracts/index.js';
@@ -9,7 +10,12 @@ import type { Emit } from '../events/index.js';
 import { newId } from '../ids.js';
 import { addMinutes, type Clock } from '../time/index.js';
 
-export interface UploadPurpose { contentTypes: readonly string[]; maxBytes: number; bucket: 'public' | 'private' }
+export interface UploadPurpose {
+  contentTypes: readonly string[]; maxBytes: number; bucket: 'public' | 'private';
+  /** Store the picture only as WebP copies, one per size of its long edge. The storage key is then a prefix: see variantKey(). */
+  image?: { minLongEdge: number; sizes: readonly number[] };
+}
+export interface ReadyFile { key: string; width: number | null; height: number | null }
 export interface UploadUrl { media_id: Uuid; upload_url: string; expires_at: string }
 export interface UploadService {
   /** Owning modules call this once per purpose, at start-up. */
@@ -22,20 +28,47 @@ export interface UploadService {
   process(mediaId: Uuid): Promise<void>;
   /** The storage key of a file that passed every check; NOT_FOUND until then. */
   readyKey(mediaId: Uuid, tx?: Tx): Promise<string>;
+  /** The same, with the size of a picture. */
+  readyFile(mediaId: Uuid, tx?: Tx): Promise<ReadyFile>;
   /** Short-lived link to a private file. The caller must have authorised the viewer. */
   readUrl(mediaId: Uuid): Promise<string>;
 }
 
 const URL_MINUTES = 15;
 const t = schema.uploads;
-const EXTENSION: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4' };
+const EXTENSION: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'application/pdf': 'pdf', 'video/mp4': 'mp4' };
+export const variantKey = (key: string, size: number): string => `${key}_${size}.webp`;
+const MAX_PIXELS = 100_000_000;
+
+/** sharp's build has no HEIC decoder, so those are decoded here first. The result is already upright. */
+const openImage = async (bytes: Buffer, mime: string) => {
+  if (mime !== 'image/heic') return sharp(bytes, { limitInputPixels: MAX_PIXELS });
+  const pictures = await decodeHeic.all({ buffer: bytes });
+  try {
+    const first = pictures[0];
+    if (!first || first.width * first.height > MAX_PIXELS) throw new Error('unusable image');
+    const { data, width, height } = await first.decode();
+    return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width, height, channels: 4 }, limitInputPixels: MAX_PIXELS });
+  } finally { pictures.dispose(); }
+};
+/** WebP copies made from the pixels alone, so no EXIF, GPS or appended data survives. */
+const makeVariants = async (bytes: Buffer, mime: string, sizes: readonly number[]) => {
+  const image = await openImage(bytes, mime);
+  const { width, height, orientation = 1 } = await image.metadata();
+  const largest = Math.max(...sizes);
+  // rotate() applies the EXIF orientation. One shrunken copy feeds the rest, so a large photo is decoded once.
+  const small = await image.rotate().resize({ width: largest, height: largest, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).raw().toBuffer({ resolveWithObject: true });
+  const raw = { width: small.info.width, height: small.info.height, channels: small.info.channels };
+  const copies = await Promise.all(sizes.map(async (size) => ({ size, body: await sharp(small.data, { raw }).resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toBuffer() })));
+  return { copies, ...(orientation >= 5 ? { width: height, height: width } : { width, height }) };
+};
 /** Where the client's bytes land. Never readable by anyone. */
 export const incomingKey = (id: Uuid): string => `incoming/${id}`;
 
 export const createUploads = (d: { db: Db; clock: Clock; storage: ObjectStorage; scanner: MalwareScanner; emit: Emit }): UploadService => {
   const purposes = new Map<string, UploadPurpose>();
-  const settle = (id: Uuid, result: { key: string } | { reason: string }) => d.db.tx(async (tx) => {
-    const set = 'key' in result ? { status: 'ready', storageKey: result.key } : { status: 'rejected', rejectReason: result.reason };
+  const settle = (id: Uuid, result: { key: string; width?: number; height?: number } | { reason: string }) => d.db.tx(async (tx) => {
+    const set = 'key' in result ? { status: 'ready', storageKey: result.key, width: result.width ?? null, height: result.height ?? null } : { status: 'rejected', rejectReason: result.reason };
     const [row] = await q(tx).update(t).set({ ...set, processedAt: d.clock.now() }).where(and(eq(t.id, id), eq(t.status, 'processing'))).returning();
     if (!row) return;
     await d.emit(tx, {
@@ -86,7 +119,7 @@ export const createUploads = (d: { db: Db; clock: Clock; storage: ObjectStorage;
       if (!bytes) return settle(id, { reason: 'missing' });
       const reject = async (reason: string) => { await settle(id, { reason }); await d.storage.remove(incomingKey(id)); };
       if (bytes.length !== row.sizeBytes || bytes.length > purpose.maxBytes) return reject('wrong_size');
-      if ((await fileTypeFromBuffer(bytes))?.mime !== row.contentType) return reject('wrong_type');
+      if ((await fileTypeFromBuffer(bytes))?.mime.replace('image/heif', 'image/heic') !== row.contentType) return reject('wrong_type');
 
       // The upload URL can still overwrite incoming/, so scan and keep a copy the client can't touch.
       const scanKey = `scanning/${id}`;
@@ -94,6 +127,15 @@ export const createUploads = (d: { db: Db; clock: Clock; storage: ObjectStorage;
       const verdict = await d.scanner.scan(scanKey).finally(() => d.storage.remove(scanKey));
       if (verdict !== 'clean') return reject('unsafe_file');
 
+      if (purpose.image) {
+        const made = await makeVariants(bytes, row.contentType, purpose.image.sizes).catch(() => null);
+        if (!made) return reject('unreadable_image');
+        if (Math.max(made.width, made.height) < purpose.image.minLongEdge) return reject('too_small');
+        const base = `${purpose.bucket === 'public' ? 'public/' : ''}${row.purpose}/${id}`;
+        await Promise.all(made.copies.map((c) => d.storage.write({ bucket: purpose.bucket, key: variantKey(base, c.size), body: c.body, contentType: 'image/webp' })));
+        await settle(id, { key: base, width: made.width, height: made.height });
+        return d.storage.remove(incomingKey(id));
+      }
       let body: Buffer = bytes;
       if (row.contentType.startsWith('image/')) {
         // Re-encoding drops EXIF, GPS and anything hidden after the image. rotate() applies the orientation first.
@@ -106,10 +148,11 @@ export const createUploads = (d: { db: Db; clock: Clock; storage: ObjectStorage;
       await settle(id, { key });
       await d.storage.remove(incomingKey(id));
     },
-    async readyKey(id, tx) {
+    readyKey: async (id, tx) => (await service.readyFile(id, tx)).key,
+    async readyFile(id, tx) {
       const [row] = await d.db.on(tx).select().from(t).where(and(eq(t.id, id), eq(t.status, 'ready')));
       if (!row?.storageKey) throw fail('NOT_FOUND');
-      return row.storageKey;
+      return { key: row.storageKey, width: row.width, height: row.height };
     },
     async readUrl(id) {
       return d.storage.presignGet({ bucket: 'private', key: await service.readyKey(id), ttlSeconds: 300 });

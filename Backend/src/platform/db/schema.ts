@@ -259,7 +259,37 @@ export const listings = core.table("listings", {
   version: integer().default(1).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'date' }),
-}, (table) => [
+  submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'date' }),
+  reviewDueAt: timestamp("review_due_at", { withTimezone: true, mode: 'date' }),
+  reviewReasons: text("review_reasons").array().default([]).notNull(),
+  reviewNote: text("review_note"),
+  availabilityStage: text("availability_stage"),
+  pausedForId: uuid("paused_for_id"),
+  heldByDealId: uuid("held_by_deal_id"),
+  holdUntil: timestamp("hold_until", { withTimezone: true, mode: 'date' }),
+  agentId: uuid("agent_id"),
+  agentCommissionBps: integer("agent_commission_bps"),
+  agentCommissionPayer: text("agent_commission_payer"),
+  checks: text().array().default([]).notNull(),
+  searchText: text("search_text"),
+  geocodeStatus: text("geocode_status"),
+  geocodeDistanceM: integer("geocode_distance_m"),
+  nearby: jsonb().$type<{ name: string; kind: string; distance_m: number }[]>().default([]).notNull(),
+}, (table): PgTableExtraConfigValue[] => [
+  index("listings_live_recent").on(table.refreshedAt.desc().nullsFirst(), table.id.desc().nullsFirst()).where(sql`status = 'live'`),
+  index("listings_live_rent").on(table.annualRent, table.id).where(sql`status = 'live'`),
+  index("listings_search_text").using("gin", table.searchText.op("gin_trgm_ops")),
+  index("listings_by_owner").on(table.ownerId, table.createdAt.desc().nullsFirst(), table.id.desc().nullsFirst()),
+  index("listings_review_queue").on(table.reviewDueAt, table.id).where(sql`status = 'in_review' AND approved_at IS NULL`),
+  index("listings_early_access").on(table.earlyAccessUntil).where(sql`early_access_until IS NOT NULL`),
+  index("listings_availability").on(table.availabilityConfirmedAt).where(sql`status = 'live'`),
+  foreignKey({ columns: [table.agentId], foreignColumns: [users.id], name: "listings_agent_id_fkey" }),
+  foreignKey({ columns: [table.heldByDealId], foreignColumns: [deals.id], name: "listings_held_by_deal_id_fkey" }),
+  check("listings_bedrooms_valid", sql`bedrooms BETWEEN 0 AND 4`),
+  check("listings_private_minimum_valid", sql`private_minimum > 0`),
+  check("listings_availability_stage_valid", sql`availability_stage IN ('nudged', 'stale')`),
+  check("listings_geocode_status_valid", sql`geocode_status IN ('pending', 'done', 'not_found')`),
+  check("listings_agent_terms_valid", sql`num_nonnulls(agent_id, agent_commission_bps, agent_commission_payer) IN (0, 3) AND agent_commission_payer IN ('renter', 'landlord') AND agent_commission_bps BETWEEN 0 AND 10000`),
   index("listings_feed").using("btree", table.areaId.asc().nullsLast(), table.status.asc().nullsLast(), table.refreshedAt.desc().nullsFirst()),
   index("listings_geo").using("gist", table.publicPin.asc().nullsLast().op("gist_geography_ops")).where(sql`(status = 'live'::text)`),
   index("listings_text").using("gin", sql`to_tsvector('english'::regconfig, ((title || ' '::text) || COALESCE(description, ''::text)))`),
@@ -295,7 +325,16 @@ export const listingMedia = core.table("listing_media", {
   durationS: integer("duration_s"),
   width: integer(),
   height: integer(),
+  uploadedBy: uuid("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  removedAt: timestamp("removed_at", { withTimezone: true, mode: 'date' }),
+  providerRef: text("provider_ref"),
+  failureReason: text("failure_reason"),
 }, (table) => [
+  index("listing_media_by_listing").on(table.listingId, table.position),
+  uniqueIndex("listing_media_one_video").on(table.listingId).where(sql`kind = 'video' AND removed_at IS NULL AND status <> 'failed'`),
+  foreignKey({ columns: [table.uploadedBy], foreignColumns: [users.id], name: "listing_media_uploaded_by_fkey" }),
+  check("listing_media_kind_valid", sql`kind IN ('photo', 'video')`),
   foreignKey({ columns: [table.listingId], foreignColumns: [listings.id], name: "listing_media_listing_id_fkey" }),
   check("listing_media_status_valid", sql`status = ANY (ARRAY['uploading'::text, 'processing'::text, 'ready'::text, 'failed'::text])`),
 ]);
@@ -310,6 +349,7 @@ export const listingEditLog = core.table("listing_edit_log", {
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
   undoneAt: timestamp("undone_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("listing_edit_log_by_listing").on(table.listingId, table.createdAt.desc().nullsFirst()),
   foreignKey({ columns: [table.actorId], foreignColumns: [users.id], name: "listing_edit_log_actor_id_fkey" }),
   foreignKey({ columns: [table.listingId], foreignColumns: [listings.id], name: "listing_edit_log_listing_id_fkey" }),
 ]);
@@ -335,7 +375,13 @@ export const listingReports = core.table("listing_reports", {
   details: text(),
   status: text(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  handledBy: uuid("handled_by"),
+  handledAt: timestamp("handled_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  uniqueIndex("listing_reports_one_open").on(table.listingId, table.reporterId).where(sql`status = 'open'`),
+  index("listing_reports_queue").on(table.status, table.createdAt),
+  foreignKey({ columns: [table.handledBy], foreignColumns: [staffUsers.id], name: "listing_reports_handled_by_fkey" }),
+  check("listing_reports_status_valid", sql`status IN ('open', 'actioned', 'dismissed')`),
   foreignKey({ columns: [table.listingId], foreignColumns: [listings.id], name: "listing_reports_listing_id_fkey" }),
   foreignKey({ columns: [table.reporterId], foreignColumns: [users.id], name: "listing_reports_reporter_id_fkey" }),
 ]);
@@ -359,7 +405,10 @@ export const savedSearches = core.table("saved_searches", {
   alertMode: text("alert_mode").notNull(),
   paused: boolean().default(false),
   lastOpenedAt: timestamp("last_opened_at", { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 }, (table) => [
+  index("saved_searches_by_user").on(table.userId, table.createdAt.desc().nullsFirst()),
+  check("saved_searches_alert_mode_valid", sql`alert_mode IN ('instant', 'daily')`),
   foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "saved_searches_user_id_fkey" }),
 ]);
 
@@ -369,6 +418,7 @@ export const recentSearches = core.table("recent_searches", {
   criteria: jsonb().notNull(),
   searchedAt: timestamp("searched_at", { withTimezone: true, mode: 'date' }).notNull(),
 }, (table) => [
+  index("recent_searches_by_user").on(table.userId, table.searchedAt.desc().nullsFirst()),
   foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "recent_searches_user_id_fkey" }),
 ]);
 
@@ -383,6 +433,9 @@ export const mandateApplications = core.table("mandate_applications", {
   offerExpiresAt: timestamp("offer_expires_at", { withTimezone: true, mode: 'date' }),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("mandate_applications_by_agent").on(table.agentId),
+  index("mandate_applications_offered").on(table.offerExpiresAt).where(sql`status = 'offered'`),
+  check("mandate_applications_status_valid", sql`status IN ('applied', 'shortlisted', 'offered', 'accepted', 'declined', 'lapsed', 'withdrawn', 'not_chosen')`),
   foreignKey({ columns: [table.agentId], foreignColumns: [users.id], name: "mandate_applications_agent_id_fkey" }),
   foreignKey({ columns: [table.listingId], foreignColumns: [listings.id], name: "mandate_applications_listing_id_fkey" }),
   unique("mandate_applications_listing_id_agent_id_key").on(table.listingId, table.agentId),
@@ -402,7 +455,13 @@ export const mandates = core.table("mandates", {
   editScope: text("edit_scope").array().notNull(),
   endedAt: timestamp("ended_at", { withTimezone: true, mode: 'date' }),
   endReason: text("end_reason"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  expiryNoticeAt: timestamp("expiry_notice_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("mandates_by_agent").on(table.agentId),
+  index("mandates_by_landlord").on(table.landlordId),
+  index("mandates_ending").on(table.endsOn).where(sql`status = 'active'`),
+  check("mandates_dates_valid", sql`ends_on >= starts_on`),
   uniqueIndex("one_active_mandate").using("btree", table.listingId.asc().nullsLast()).where(sql`(status = 'active'::text)`),
   foreignKey({ columns: [table.agentId], foreignColumns: [users.id], name: "mandates_agent_id_fkey" }),
   foreignKey({ columns: [table.landlordId], foreignColumns: [users.id], name: "mandates_landlord_id_fkey" }),
@@ -442,6 +501,8 @@ export const deals = core.table("deals", {
   foreignKey({ columns: [table.mandateId], foreignColumns: [mandates.id], name: "deals_mandate_id_fkey" }),
   foreignKey({ columns: [table.renterId], foreignColumns: [users.id], name: "deals_renter_id_fkey" }),
   unique("deals_reference_key").on(table.reference),
+  index("deals_by_listing").on(table.listingId),
+  index("deals_by_mandate").on(table.mandateId),
   check("deals_status_valid", sql`status = ANY (ARRAY['INQUIRY'::text, 'NEGOTIATING'::text, 'TERMS_PENDING_LANDLORD'::text, 'AWAITING_PAYMENT'::text, 'PAYMENT_PROCESSING'::text, 'PAYMENT_EXPIRED'::text, 'FUNDED'::text, 'CANCELLATION_REQUESTED'::text, 'DISPUTED'::text, 'AWAITING_MOVE_IN_CONFIRMATION'::text, 'RELEASE_APPROVED'::text, 'SETTLEMENT_PROCESSING'::text, 'PAYOUT_FAILED'::text, 'SETTLEMENT_EXCEPTION'::text, 'SETTLED'::text, 'REFUND_PENDING'::text, 'REFUNDED'::text, 'PARTIALLY_REFUNDED'::text, 'CLOSED_PASSED'::text, 'CLOSED_BEFORE_PAYMENT'::text])`),
   check("deals_exception_from_status_valid", sql`exception_from_status = ANY (ARRAY['INQUIRY'::text, 'NEGOTIATING'::text, 'TERMS_PENDING_LANDLORD'::text, 'AWAITING_PAYMENT'::text, 'PAYMENT_PROCESSING'::text, 'PAYMENT_EXPIRED'::text, 'FUNDED'::text, 'CANCELLATION_REQUESTED'::text, 'DISPUTED'::text, 'AWAITING_MOVE_IN_CONFIRMATION'::text, 'RELEASE_APPROVED'::text, 'SETTLEMENT_PROCESSING'::text, 'PAYOUT_FAILED'::text, 'SETTLEMENT_EXCEPTION'::text, 'SETTLED'::text, 'REFUND_PENDING'::text, 'REFUNDED'::text, 'PARTIALLY_REFUNDED'::text, 'CLOSED_PASSED'::text, 'CLOSED_BEFORE_PAYMENT'::text])`),
 ]);
@@ -451,6 +512,8 @@ export const dealParticipants = core.table("deal_participants", {
   userId: uuid("user_id").notNull(),
   role: text(),
   accessEndedAt: timestamp("access_ended_at", { withTimezone: true, mode: 'date' }),
+  /** On the renter's row: they hold a pass, so their deal sorts first for the landlord and agent. */
+  priority: boolean().default(false).notNull(),
 }, (table) => [
   index("deals_by_user").using("btree", table.userId.asc().nullsLast()),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "deal_participants_deal_id_fkey" }),
@@ -463,7 +526,11 @@ export const dealMessages = core.table("deal_messages", {
   dealId: uuid("deal_id").notNull(),
   senderId: uuid("sender_id"),
   kind: text().notNull(),
+  /** What the parties see. When contact details were typed, this is the masked text. */
   body: text(),
+  masked: boolean().default(false).notNull(),
+  /** The text as typed, encrypted. For case staff only; no app route reads it. */
+  originalEnc: bytea("original_enc"),
   payload: jsonb(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
 }, (table) => [
@@ -485,7 +552,11 @@ export const bids = core.table("bids", {
   status: text().notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  remindedAt: timestamp("reminded_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("bids_due").on(table.expiresAt).where(sql`status = 'active'`),
+  check("bids_status_valid", sql`status IN ('active', 'superseded', 'withdrawn', 'accepted', 'expired', 'closed')`),
+  check("bids_annual_rent_positive", sql`annual_rent > 0`),
   uniqueIndex("one_active_bid").using("btree", table.dealId.asc().nullsLast()).where(sql`(status = 'active'::text)`),
   foreignKey({ columns: [table.authorId], foreignColumns: [users.id], name: "bids_author_id_fkey" }),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "bids_deal_id_fkey" }),
@@ -511,6 +582,11 @@ export const termsVersions = core.table("terms_versions", {
 }, (table) => [
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "terms_versions_deal_id_fkey" }),
   primaryKey({ columns: [table.dealId, table.version], name: "terms_versions_pkey"}),
+  uniqueIndex("one_pending_terms").on(table.dealId).where(sql`status = 'pending_landlord'`),
+  index("terms_without_agreement").on(table.createdAt).where(sql`agreement_doc_key IS NULL`),
+  check("terms_versions_totals_valid", sql`version > 0 AND renter_total >= 0 AND landlord_net >= 0`),
+  check("terms_versions_approval_valid", sql`status NOT IN ('approved', 'agreed') OR landlord_approved_at IS NOT NULL`),
+  check("terms_versions_agreement_valid", sql`status <> 'agreed' OR renter_agreed_at IS NOT NULL`),
   check("terms_versions_status_valid", sql`status = ANY (ARRAY['pending_landlord'::text, 'approved'::text, 'agreed'::text, 'superseded'::text, 'declined'::text])`),
   check("terms_versions_proposed_by_valid", sql`proposed_by = ANY (ARRAY['system'::text, 'landlord'::text, 'renter'::text])`),
 ]);
@@ -527,7 +603,20 @@ export const inspections = core.table("inspections", {
   declineReason: text("decline_reason"),
   noShowBy: text("no_show_by"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  suggestionCount: smallint("suggestion_count").default(0).notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: 'date' }),
+  completedAt: timestamp("completed_at", { withTimezone: true, mode: 'date' }),
+  dayReminderAt: timestamp("day_reminder_at", { withTimezone: true, mode: 'date' }),
+  soonReminderAt: timestamp("soon_reminder_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("inspections_by_deal").on(table.dealId),
+  index("inspections_by_approver").on(table.approverId, table.startsAt),
+  index("inspections_unanswered").on(table.replyBy).where(sql`status IN ('requested', 'suggested')`),
+  index("inspections_upcoming").on(table.startsAt).where(sql`status = 'confirmed'`),
+  uniqueIndex("one_open_inspection").on(table.dealId).where(sql`status IN ('requested', 'suggested', 'confirmed')`),
+  check("inspections_status_valid", sql`status IN ('requested', 'suggested', 'confirmed', 'declined', 'cancelled', 'lapsed', 'completed', 'no_show')`),
+  check("inspections_no_show_by_valid", sql`no_show_by IN ('renter', 'host')`),
+  check("inspections_times_valid", sql`ends_at > starts_at`),
   foreignKey({ columns: [table.approverId], foreignColumns: [users.id], name: "inspections_approver_id_fkey" }),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "inspections_deal_id_fkey" }),
 ]);
@@ -1270,6 +1359,8 @@ export const uploads = ops.table("uploads", {
   rejectReason: text("reject_reason"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
   processedAt: timestamp("processed_at", { withTimezone: true, mode: 'date' }),
+  width: integer(),
+  height: integer(),
 }, (table) => [
   foreignKey({ columns: [table.ownerId], foreignColumns: [users.id], name: "uploads_owner_id_fkey" }),
   check("uploads_size_bytes_check", sql`size_bytes > 0`),
@@ -1295,4 +1386,44 @@ export const staffPasswordResets = ops.table("staff_password_resets", {
 }, (table) => [
   foreignKey({ columns: [table.staffId], foreignColumns: [staffUsers.id], name: "staff_password_resets_staff_id_fkey" }),
   uniqueIndex("staff_password_resets_token").on(table.tokenHash),
+]);
+
+// Added by prompt 02.
+export const listingDocuments = core.table("listing_documents", {
+  mediaId: uuid("media_id").primaryKey().notNull(),
+  listingId: uuid("listing_id").notNull(),
+  kind: text().notNull(),
+  issuedOn: date("issued_on"),
+  addressHash: bytea("address_hash").notNull(),
+  checkId: uuid("check_id"),
+  rejectReason: text("reject_reason"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
+}, (table) => [
+  index("listing_documents_by_listing").on(table.listingId, table.kind, table.createdAt.desc().nullsFirst()),
+  foreignKey({ columns: [table.listingId], foreignColumns: [listings.id], name: "listing_documents_listing_id_fkey" }),
+  foreignKey({ columns: [table.mediaId], foreignColumns: [uploads.id], name: "listing_documents_media_id_fkey" }),
+  check("listing_documents_kind_valid", sql`kind IN ('ownership', 'landlord_id', 'utility_bill')`),
+]);
+export const listingActivity = core.table("listing_activity", {
+  source: text().primaryKey().notNull(),
+  listingId: uuid("listing_id").notNull(),
+  kind: text().notNull(),
+  at: timestamp({ withTimezone: true, mode: 'date' }).notNull(),
+  rolledUpAt: timestamp("rolled_up_at", { withTimezone: true, mode: 'date' }),
+}, (table) => [
+  index("listing_activity_waiting").on(table.at).where(sql`rolled_up_at IS NULL`),
+  index("listing_activity_done").on(table.rolledUpAt).where(sql`rolled_up_at IS NOT NULL`),
+  foreignKey({ columns: [table.listingId], foreignColumns: [listings.id], name: "listing_activity_listing_id_fkey" }),
+  check("listing_activity_kind_valid", sql`kind IN ('view', 'save', 'enquiry', 'offer')`),
+]);
+export const savedSearchMatches = core.table("saved_search_matches", {
+  searchId: uuid("search_id").notNull(),
+  listingId: uuid("listing_id").notNull(),
+  matchedAt: timestamp("matched_at", { withTimezone: true, mode: 'date' }).notNull(),
+  notifiedAt: timestamp("notified_at", { withTimezone: true, mode: 'date' }),
+}, (table) => [
+  primaryKey({ columns: [table.searchId, table.listingId], name: "saved_search_matches_pkey" }),
+  index("saved_search_matches_waiting").on(table.searchId).where(sql`notified_at IS NULL`),
+  foreignKey({ columns: [table.searchId], foreignColumns: [savedSearches.id], name: "saved_search_matches_search_id_fkey" }).onDelete("cascade"),
+  foreignKey({ columns: [table.listingId], foreignColumns: [listings.id], name: "saved_search_matches_listing_id_fkey" }),
 ]);

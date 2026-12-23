@@ -19,6 +19,8 @@ export const requireIfMatch = (req: FastifyRequest): number => {
   if (!m) throw invalidField('If-Match', 'required');
   return Number(m[1]);
 };
+/** For actions where the header is allowed but not required. */
+export const optionalIfMatch = (req: FastifyRequest): number | undefined => (header(req, 'if-match') === undefined ? undefined : requireIfMatch(req));
 export const assertVersion = (expected: number, current: number): void => {
   if (expected !== current) throw fail('VERSION_CONFLICT', { current_version: current });
 };

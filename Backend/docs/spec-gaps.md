@@ -83,3 +83,58 @@ Each choice moves no money and reveals nothing. "For" names the work that has to
 | G-63 | 9.4 | A lost-authenticator reset would let anyone who knows the password enrol their own phone first. | Approval clears the password too, and emails a reset link. The two admins must differ, neither may be the subject, and a request lapses after 24 hours. | – |
 | G-64 | 9.1 | It isn't said how long old refresh tokens are remembered. | The last 200 for each session. An older one is refused but raises no alert. | – |
 | G-65 | R10 | An agent could put a phone number or link in "About". | Refused as `VALIDATION_FAILED`. | – |
+
+## Found while building listings and discovery (prompt 02)
+
+| Gap | Spec | Problem | What is built | For |
+|---|---|---|---|---|
+| G-66 | FR-3.1 | The feature catalogue is named but not listed. | 20 codes in `listing.features`, served by `/v1/config`. | Product: confirm the list |
+| G-67 | R10 | Street search could give a home away: searching "1 Admiralty Way", "2 Admiralty Way" would find its number. | Only the words of the street and estate are searchable. Numbers and unit names are dropped, and a title or description that repeats the address is refused. | – |
+| G-68 | FR-4.6 | It isn't said whether a held home counts against the live limit. | It does, along with one that is unavailable, because it comes back live if the deal falls through. | Plans |
+| G-69 | FR-4.6 | Nothing says what happens if a listing is approved when the plan is full. | It is approved but paused with reason `plan_limit`. Its early access starts when it first goes live. | – |
+| G-70 | 4.3 | Agency owners act on their team's listings, but sharing arrives with team seats. | Only the agent named in the mandate has access. | Plans (07) |
+| G-71 | E21 | A home reported while held has no allowed transition, and moving it would break its deal. | The status stays, `pause_reason` becomes `report`, and `listing.status_changed` is emitted with the same status and reason `report`. When the hold ends the home is paused, not live. Approving it clears the report. | Deals (03): treat that event as a report |
+| G-72 | FR-5.4 | It isn't said what happens to boosted homes beyond the 1 in 5. | They stay where the sort puts them, with `sponsored: false`, because paying gained them nothing. A search with one result never shows it as sponsored. Similar homes, picks and the map carry no paid placement. | Plans (07): say so when selling a boost |
+| G-73 | FR-4.2 | Only rent, address and documents are named as sending a live listing back for review. | Moving the pin or area counts as the address. Title, rooms, deposit and showing mode don't, and are kept as a new version. Rent and address can't change while a home is held. | – |
+| G-74 | 8.3 | Some behaviour has no endpoint. | Added, marked implied: `GET /v1/ops/listings/{id}`, `POST /v1/ops/listings/{id}/dismiss-reports`, `GET /v1/search/recent`. | Console, app |
+| G-75 | FR-3.2 | Nothing says how the server learns that a photo or document has been sent. | Naming it does it: a photo in `media/order`, a document in `documents`. A video reports itself. At most 30 photos. | App |
+| G-76 | FR-3.5 | A listing can lose a check while it is live, for example when an identity check lapses. | The label and the search filter drop it at once. The listing stays live. | Operations: decide if it should pause |
+| G-77 | FR-8.x | A live listing shown by an agent can outlive the mandate. | It stays live, without the agent or their commission. | Mandates (03) |
+| G-78 | FR-6.1 | "Nearby" places measured from the home would help find it. | Measured from the public pin and rounded to 50 m. | – |
+| G-79 | FR-5.6 | A saved home that is paused may have edits nobody has reviewed. | Saved homes are shown from the published version. | – |
+| G-80 | FR-4.4 | "Views" and "enquiries" aren't defined. | One view a day for each renter, counted under a one-way code. A deal's first question or visit request is one enquiry, and its first offer one offer. | – |
+| G-81 | FR-5.7 | Daily alerts could make a pass holder miss the head start they paid for. | During early access they are told at once, whichever mode they chose, and not again later. | Notifications (10) |
+
+## Found while building the deal room (prompt 03)
+
+| Gap | Spec | Problem | What is built | For |
+|---|---|---|---|---|
+| G-82 | FR-8.2, FR-8.3 | An agent has one application for each home, but a landlord may want to ask again after an offer lapsed or was declined. | An invitation reuses the application. The agent can't apply a second time. | – |
+| G-83 | FR-9.2 | It isn't said whether a newly appointed agent joins deals that are already open. | They don't. They join deals opened from then on. | Product: confirm |
+| G-84 | 6.4 | The end date of a mandate could be its last day or the day after it. | It is the last day. Every check goes by date, so it ends at midnight in Lagos even if the job is late. | – |
+| G-85 | 4.3 | The permission table says who may accept an offer, but not that a renter accepts a counter. | A row of its own, `counter.accept`: renters only. An agent gets `ONLY_LANDLORD_ACCEPTS` for any bid. | – |
+| G-86 | FR-8.7 | "Hosted a completed inspection before the end" depends on a job that runs up to an hour or more later. | A confirmed visit that finished before the mandate did counts, unless someone reported a no-show. `MandatePort.forDeal` works it out from the records each time. | Terms (04) |
+| G-87 | E7 | Nothing says who answers visits when the agent leaves. | The landlord. A confirmed visit stays confirmed. | – |
+| G-88 | 8.7 | `BID_NOT_ACTIVE` and `OFFER_EXPIRED` both describe an expired bid. | Always `OFFER_EXPIRED` once the time has passed, before the job and after it. `BID_NOT_ACTIVE` is for the rest. | App |
+| G-89 | FR-9.8 | Chat stays readable for 90 days after a pass, but other endings aren't mentioned. | The same for every deal closed without a payment. Then the messages answer `NOT_FOUND`. The rows are kept. | Privacy (11): delete them |
+| G-90 | E21 | "Forward steps" aren't listed. | Offers, accepting, going ahead, and asking for, confirming, suggesting or moving a visit. Leaving, cancelling, declining and talking still work. The listing is asked too, so there is no moment before the event arrives. | – |
+| G-91 | FR-9.6 | A determined person can always find a way round masking, for example by splitting a number over two messages. | Runs of 10 or more digits are hidden, in figures, words or other scripts. Prices, dates and times are left. Pitches, notes and reasons are masked too, and there the original isn't kept. | Operations: watch `kribb_masked_messages_total` |
+| G-92 | R22 | Nothing says what happens when a host has set no hours. | No free times, so no visits can be booked. | App: ask hosts for their hours |
+| G-93 | FR-10.4 | A visit moved by the host goes back to `requested`, and the host is also the one who confirms it. | Built as written. To ask the renter to agree to a time, the host suggests one. | Product: confirm |
+| G-94 | FR-10.5 | It isn't said who may report a no-show, or what it does to the address. | Each side can only say that the other didn't come, from the start until an hour after the end. The renter still sees the address, because the visit was confirmed. The visit doesn't count as completed. | Product: confirm |
+| G-95 | A18 | "18:00 the day before, or 2 hours after the request if sooner" would, read literally, always give 2 hours. | 18:00 the day before, unless that is less than 2 hours away or already gone. Then 2 hours after the request. | Product: confirm |
+| G-96 | 8.3 | `near` in `GET /v1/me/free-times` isn't defined. | A moment in time. The answer is the agent's six closest free times within a week of it. | App |
+| G-97 | 16.x | The text of R11 and R24, W2, W3 and the FR-8 to FR-10 items wasn't available, only their numbers. | Test titles carry them by topic: R11 on one mandate for each home, R24 on the rules for a bid's date and reply time. **Check them against the specification.** | Owner |
+
+## Found while building terms and fees (prompt 04)
+
+| Gap | Spec | Problem | What is built | For |
+|---|---|---|---|---|
+| G-98 | 6.3, R10 | The wording of the tenancy agreement wasn't supplied. Both parties open the same document before payment, and a renter may not have earned the address yet. | The PDF has the terms, the renter's total, the dates, the home's title and its area. It has no address, no surname and no landlord fee, and first names only for people who show theirs. **It isn't a signed tenancy agreement. A lawyer needs to supply the text, and someone must decide when a copy with full names and the address is issued.** | Owner, before launch |
+| G-99 | 7.3 | `tenancy_end` has no rule. | One year from the move-in date, less a day, because the rent is annual. | Product: confirm |
+| G-100 | 6.4 T9 | If the renter declines the first approved terms, there is no version to go back to. T4 doesn't let them pass on the home from there either. | Refused with `STATE_CHANGED` (`terms: nothing_to_return_to`). The renter can propose other terms, or let the time to pay run out. | Product: decide if a renter may walk away after approval |
+| G-101 | 6.4 T7 | A landlord who changes the terms before approving them sends the deal back to negotiating, but nothing says how the renter answers. | The changed terms are kept as a version that nobody can approve. The price is agreed again with an offer or a counter, which makes the next version. A deposit set this way carries over. | Product: should the change also put a counter on the table? |
+| G-102 | E25 | It isn't said whether a renter who proposed terms has already agreed to them. | They haven't. Once the landlord approves, the renter agrees to that version before paying. Until they do, the old one can't be paid. | App |
+| G-103 | R23, G-12 | It isn't said whether the 75% floor covers changes made after a price is accepted. | It does, for both sides, and so do the limits on the move-in date. A home not open to offers can't leave its listed rent. The landlord may change the deposit freely; the renter must agree to it. | – |
+| G-104 | G-33 | The cap can fall below the commission of mandates that already exist. | No new terms can be built on those deals, so accepting an offer fails and changes nothing. The log and the `CommissionAboveCap` alert say why. | Operations: agree new mandates before setting a cap |
+| G-105 | R8 | It isn't said which lines each person sees. | The ones they pay or receive, which add up to their own total. Everyone in the deal can open the agreement, so the landlord and agent can see the renter's service fee there. | – |

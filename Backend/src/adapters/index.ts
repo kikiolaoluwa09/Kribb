@@ -10,6 +10,7 @@ import { guardAdapter, type Breaker } from './guard.js';
 import { FakeIdentity } from './identity/fake.js';
 import { createSmileId } from './identity/smile-id.js';
 import { FakeMaps } from './maps/fake.js';
+import { createGoogleMaps } from './maps/google.js';
 import { FakePaymentPartner } from './payment-partner/fake.js';
 import { FakePush } from './push/fake.js';
 import { createClamAv } from './scanner/clamav.js';
@@ -17,6 +18,7 @@ import { FakeScanner } from './scanner/fake.js';
 import { FakeSms } from './sms/fake.js';
 import { createTermii } from './sms/termii.js';
 import { FakeVideo } from './video/fake.js';
+import { createMux } from './video/mux.js';
 import { FakeVoice } from './voice/fake.js';
 
 export interface Adapters {
@@ -29,6 +31,7 @@ export type AdapterName = keyof Adapters;
 const READS: Partial<Record<AdapterName, readonly string[]>> = {
   payment: ['resolveAccountName', 'getCollection', 'findTransfer', 'getBalance', 'listTransactions'],
   push: ['receipts'], maps: ['geocode', 'nearby'], scanner: ['scan'], identity: ['getResult'],
+  video: ['remove'], // deleting twice is harmless
 };
 
 export interface AdapterRegistry {
@@ -44,6 +47,8 @@ export const createAdapters = (d: { env: Env; clock: Clock; storage: ObjectStora
     ...(d.env.CLAMAV_HOST ? { scanner: createClamAv({ host: d.env.CLAMAV_HOST, port: d.env.CLAMAV_PORT, storage: d.storage }) } : {}),
     ...(d.env.SMS_API_KEY ? { sms: createTermii({ apiKey: d.env.SMS_API_KEY, baseUrl: d.env.SMS_BASE_URL!, senderId: d.env.SMS_SENDER_ID!, webhookSecret: d.env.SMS_WEBHOOK_SECRET!, clock: d.clock }) } : {}),
     ...(d.env.IDENTITY_API_KEY ? { identity: createSmileId({ apiKey: d.env.IDENTITY_API_KEY, partnerId: d.env.IDENTITY_PARTNER_ID!, baseUrl: d.env.IDENTITY_BASE_URL!, callbackUrl: d.env.IDENTITY_CALLBACK_URL!, clock: d.clock }) } : {}),
+    ...(d.env.MAPS_API_KEY ? { maps: createGoogleMaps({ apiKey: d.env.MAPS_API_KEY, geocodeUrl: d.env.MAPS_GEOCODE_URL, placesUrl: d.env.MAPS_PLACES_URL }) } : {}),
+    ...(d.env.VIDEO_TOKEN_ID ? { video: createMux({ tokenId: d.env.VIDEO_TOKEN_ID, tokenSecret: d.env.VIDEO_TOKEN_SECRET!, webhookSecret: d.env.VIDEO_WEBHOOK_SECRET!, baseUrl: d.env.VIDEO_BASE_URL, clock: d.clock }) } : {}),
     ...d.real,
   };
   const base: Adapters = {

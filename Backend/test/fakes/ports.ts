@@ -1,4 +1,4 @@
-import type { ApprovalView, BidView, CaseDecisionView, Kobo, ListingForDeal, MandateView, Ports, Uuid } from '../../src/contracts/index.js';
+import type { ApprovalView, BidView, CaseDecisionView, Kobo, DealStatus, ListingForDeal, MandateView, Ports, Uuid } from '../../src/contracts/index.js';
 import type { AppContext } from '../../src/context.js';
 import { ZERO, kobo } from '../../src/platform/money/index.js';
 
@@ -13,8 +13,11 @@ export class World {
   inspection: 'none' | 'confirmed' | 'completed' = 'none';
   bids = new Map<Uuid, BidView>();
   payoutAccountActive = false;
+  openDeals: { id: Uuid; listingId: Uuid; renterId: Uuid; status: DealStatus }[] = [];
   freezes: { userId: Uuid; until: Date }[] = [];
   agreedTerms: { version: number; renterTotal: Kobo } | null = null;
+  termsBuilt: Uuid[] = [];
+  termsFail = false;
   held: Kobo = ZERO;
   caseBlocks = false;
   decisions = new Map<Uuid, CaseDecisionView>();
@@ -27,18 +30,25 @@ export class World {
     }),
     mandates: { active: async () => this.mandate, forDeal: async () => this.dealMandate ?? this.mandate, activeListingIds: async () => this.activeListings },
     inspections: {
-      hasConfirmed: async () => this.inspection !== 'none', hasConfirmedOnDeal: async () => this.inspection !== 'none', hasCompletedOnDeal: async () => this.inspection === 'completed',
+      hasConfirmed: async () => this.inspection !== 'none', hasConfirmedOnDeal: async () => this.inspection !== 'none', hasCompletedOnDeal: async () => this.inspection === 'completed', forViewer: async () => null,
     },
-    deals: partial<Ports['deals']>({ getBid: async (id) => this.bids.get(id) ?? null }),
+    deals: partial<Ports['deals']>({
+      openOnListing: async (id) => this.openDeals.filter((d) => d.listingId === id), openDealIds: async (user) => this.openDeals.filter((d) => d.renterId === user).map((d) => d.id),
+      get: async (id) => { const d = this.openDeals.find((x) => x.id === id); return d ? { ...d, reference: 'TEST', landlordId: d.renterId, agentId: null, currentTermsVersion: null, agreedTermsVersion: null, payBy: null, moveInOn: null, renterConfirmedAt: null, landlordConfirmedAt: null, heldForReportAt: null, version: 1 } : null; },
+      getBid: async (id) => this.bids.get(id) ?? null }),
     payoutAccounts: partial<Ports['payoutAccounts']>({ hasActive: async () => this.payoutAccountActive, freezeChanges: async (userId, until) => { this.freezes.push({ userId, until }); } }),
     terms: partial<Ports['terms']>({
+      get: async () => null, proposal: async () => null,
       agreed: async (dealId) => this.agreedTerms && { dealId, ...this.agreedTerms, status: 'agreed', lines: [], landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null },
+      // Until 04. Counts the calls, and can fail like the real one.
+      buildForDeal: async (dealId) => { if (this.termsFail) throw new Error('terms could not be built'); this.termsBuilt.push(dealId); return { dealId, version: 1, status: 'pending_landlord', lines: [], renterTotal: kobo(0), landlordNet: kobo(0), agentNet: kobo(0), kribbTotal: kobo(0), configSnapshot: {}, agreementDocKey: null }; },
     }),
     payments: partial<Ports['payments']>({ heldForDeal: async () => this.held }),
     cases: partial<Ports['cases']>({ blocksRelease: async () => this.caseBlocks, getDecision: async (id) => this.decisions.get(id) ?? null }),
     approvals: { get: async (id) => this.approvals.get(id) ?? null },
   };
-  bind(ctx: Pick<AppContext, 'bindPort'>) { for (const [name, port] of Object.entries(this.ports)) ctx.bindPort(name as keyof Ports, port as never); return this; }
+  /** `skip` names the ports a real module under test has already bound. */
+  bind(ctx: Pick<AppContext, 'bindPort'>, skip: readonly string[] = []) { for (const [name, port] of Object.entries(this.ports)) if (!skip.includes(name)) ctx.bindPort(name as keyof Ports, port as never); return this; }
 }
 const partial = <T extends object>(some: Partial<T>): T => new Proxy(some as T, {
   get: (t, k) => Reflect.get(t, k) ?? (() => { throw new Error(`the test world has no ${String(k)}`); }),
