@@ -273,6 +273,20 @@ export interface PaymentsPort {
   replayEvents(since: Date, by: Actor, reason: string): Promise<number>;
 }
 
+// ── Additions by prompt 06 (additive; see docs/handoff.md) ──
+export interface IdentityPort {
+  /** Lifts a sign-in lock, and only that: a suspended account stays suspended. True if it was locked. */
+  restoreSignIn(userId: Uuid, reason: string, by: Actor, tx: Tx): Promise<boolean>;
+  /** A staff account that can still sign in, or null. */
+  activeStaff(staffId: Uuid, tx?: Tx): Promise<{ id: Uuid; roles: StaffRole[] } | null>;
+  /** Users this staff member is related to, so may not act for or against (4.4). */
+  relatedUsers(staffId: Uuid, tx?: Tx): Promise<Uuid[]>;
+}
+export interface PaymentsPort {
+  /** heldForDeal() for many deals at once. A deal with nothing held is left out. */
+  heldForDeals(dealIds: Uuid[]): Promise<Map<Uuid, Kobo>>;
+}
+
 /** Prompt 01 binds the real one. Until then every call is unauthenticated. */
 export interface Session { actor: Extract<Actor, { type: 'user' | 'staff' }>; accountStatus: string }
 export interface SessionPort {

@@ -47,6 +47,8 @@ export interface Resource {
   assigneeId?: Uuid | null;
   makerId?: Uuid;
   deciderId?: Uuid;
+  /** Whoever gave that decision its second approval; null if nobody did. */
+  deciderApproverId?: Uuid | null;
   /** Staff related to a party of the case (4.4). Required for staff case actions; use [] for none. */
   relatedStaffIds?: readonly Uuid[];
 }

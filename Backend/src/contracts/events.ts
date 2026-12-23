@@ -115,6 +115,15 @@ export const EVENTS = {
   'payout.failed': define({ deal_id: id, payout_id: id, reason: z.string() }, { landlord: ['deal_id', 'payout_id', 'reason'], agent: ['deal_id', 'payout_id', 'reason'] }),
   'payout_account.added': define({ user_id: id, payout_destination_id: id, active_from: z.iso.datetime() }, { landlord: ['payout_destination_id', 'active_from'], agent: ['payout_destination_id', 'active_from'] }),
   'payout_account.activated': define({ user_id: id, payout_destination_id: id }, { landlord: ['payout_destination_id'], agent: ['payout_destination_id'] }),
+  // Added by prompt 06. None says why: the app asks for the case, and is shown what this person may see.
+  'case.opened': define({ case_id: id, deal_id: id.nullable(), kind: z.string() }, everyone('case_id', 'deal_id', 'kind')),
+  /** To each person whose side of it is needed. */
+  'case.reply_due': define({ case_id: id, deal_id: id, reply_by: z.iso.datetime() }, everyone('case_id', 'deal_id', 'reply_by')),
+  'case.evidence_requested': define({ case_id: id, deal_id: id.nullable(), request_id: id, due_at: z.iso.datetime() }, everyone('case_id', 'deal_id', 'request_id', 'due_at')),
+  /** Only once it is final. */
+  'case.decided': define({ case_id: id, deal_id: id, stage: z.enum(['decision', 'review']), outcome: z.enum(['release', 'refund', 'not_upheld']) }, everyone('case_id', 'deal_id', 'stage', 'outcome')),
+  /** Staff only. */
+  'case.decide_by_near': define({ case_id: id, assignee_id: id.nullable(), decide_by: z.iso.datetime() }),
   // Internal.
   'partner.event_received': define({ event_row_id: id }),
   /** Work for the money queue. Each step looks at what has been done before it does anything. */

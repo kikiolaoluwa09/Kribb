@@ -18,7 +18,7 @@ const mandate = { agentId: ME, active: true, editScope: ['photos'], agencyOwnerI
 /** Facts under which every rule and condition for this column holds. */
 const good = (c: Column): Resource => ({
   ownerId: ME, participants: [{ userId: ME, role: roleOf(c), accessEndedAt: null }], mandate: c === 'landlord' ? null : mandate, editField: 'photos', passHolder: true,
-  open: true, completed: true, alreadyReviewed: false, alreadyReplied: false, planAllows: { allowed: true }, assigneeId: ME, makerId: OTHER, deciderId: OTHER, relatedStaffIds: [],
+  open: true, completed: true, alreadyReviewed: false, alreadyReplied: false, planAllows: { allowed: true }, assigneeId: ME, makerId: OTHER, deciderId: OTHER, deciderApproverId: null, relatedStaffIds: [],
   product: ({ renter: 'renter_priority', landlord: 'landlord_pro', agent: 'agent_pro', agency_owner: 'seat' } as Partial<Record<Column, string>>)[c] ?? '',
 });
 const BREAK: Record<string, Partial<Resource>> = {
@@ -63,6 +63,10 @@ const EXPECTED: Record<Action, string> = {
   'case.raise':                   'Party Party Party Party - - - - - -',
   'case.view':                    'Party Party Party Party Y Y - - - Y',
   'case.add_evidence':            'Party Party Party Party Y Y - - - -',
+  'case.request_review':          'Party Party Party Party - - - - - -',
+  'case.queue':                   '-   -   -   -    Y   Y   -   -   -   -',
+  'case.work':                    '-   -   -   -    Y   Y   -   -   -   -',
+  'case.assign':                  '-   -   -   -    -   Y   -   -   -   -',
   'case.decide':                  '-   -   -   -    Y   Y   -   -   -   -',
   'case.approve_high_value':      '-   -   -   -    -   Y   -   -   -   -',
   'case.handle_review':           '-   -   -   -    Y   Y   -   -   -   -',
@@ -181,6 +185,8 @@ describe('[R27] case reviews', () => {
     for (const c of ['case_reviewer', 'case_lead'] as const) {
       const allowed = (deciderId?: string) => { const { deciderId: _, ...r } = good(c); return can(actorFor(c), 'case.handle_review', deciderId ? { ...r, deciderId } : r, active).allowed; };
       expect([allowed(OTHER), allowed(ME), allowed()]).toEqual([true, false, false]); // and not when nobody knows who decided
+      const approver = (deciderApproverId: string | null) => can(actorFor(c), 'case.handle_review', { ...good(c), deciderApproverId }, active).allowed;
+      expect([approver(OTHER), approver(ME), approver(null)]).toEqual([true, false, true]);
     }
   });
 });

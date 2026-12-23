@@ -51,6 +51,8 @@ export const createLedger = (ctx: AppContext) => {
   const credits = sql<string>`coalesce(sum(CASE ${e.direction} WHEN 'credit' THEN ${e.amount} ELSE -${e.amount} END), 0)`;
   /** Credits minus debits: what Kribb owes on this account. Negative for something it owns. */
   const balance = async (account: string, tx?: Tx): Promise<Kobo> => koboFromDb((await ctx.db.on(tx).select({ n: credits }).from(e).where(eq(e.account, account)))[0]!.n);
+  const balances = async (accounts: string[]): Promise<Map<string, Kobo>> =>
+    new Map(accounts.length === 0 ? [] : (await ctx.db.primary.select({ account: e.account, n: credits }).from(e).where(inArray(e.account, accounts)).groupBy(e.account)).map((x) => [x.account, koboFromDb(x.n)]));
   const owed = async (tx?: Tx): Promise<Kobo> => koboFromDb((await ctx.db.on(tx).select({ n: credits }).from(e).where(or(...OWED.map((a) => like(e.account, a)))))[0]!.n);
 
   /** Still owed in the ledger, but already out of the partner's pooled balance: sent to a recipient there, or a refund on its way. */
@@ -75,6 +77,6 @@ export const createLedger = (ctx: AppContext) => {
     await work();
     return true;
   };
-  return { post, balance, owed, outOfPool, mustHold, ifSolvent };
+  return { post, balance, balances, owed, outOfPool, mustHold, ifSolvent };
 };
 export type Ledger = ReturnType<typeof createLedger>;

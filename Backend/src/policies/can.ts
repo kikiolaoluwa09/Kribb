@@ -18,7 +18,7 @@ const CONDITIONS: Record<Condition, (actorId: Uuid, r: Resource) => Decision> = 
   no_agent: (_, r) => (r.mandate === null || r.mandate?.active === false ? YES : no('ROLE_NOT_ALLOWED')),
   assigned: (id, r) => (r.assigneeId === id ? YES : no('ROLE_NOT_ALLOWED')),
   not_maker: (id, r) => (r.makerId !== undefined && r.makerId !== id ? YES : no('ROLE_NOT_ALLOWED')),
-  not_decider: (id, r) => (r.deciderId !== undefined && r.deciderId !== id ? YES : no('ROLE_NOT_ALLOWED')),
+  not_decider: (id, r) => (r.deciderId !== undefined && r.deciderId !== id && r.deciderApproverId !== undefined && r.deciderApproverId !== id ? YES : no('ROLE_NOT_ALLOWED')),
   completed_unreviewed: (_, r) => (r.completed === true && r.alreadyReviewed === false ? YES : no('REVIEW_NOT_ALLOWED')),
   not_replied: (_, r) => (r.alreadyReplied === false ? YES : no('REVIEW_NOT_ALLOWED')),
   plan_allows: (_, r) => (r.planAllows?.allowed ? YES : no('PLAN_REQUIRED', { plan: r.planAllows?.cheapestPlan ?? null })),

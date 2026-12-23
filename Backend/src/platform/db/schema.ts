@@ -1103,9 +1103,24 @@ export const cases = ops.table("cases", {
   assigneeId: uuid("assignee_id"),
   heldAmount: bigint("held_amount", { mode: "number" }).$type<Kobo>(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  /** The role of whoever raised it. Null for a case the system opened. */
+  raisedRole: text("raised_role"),
+  /** Why a security case exists, and the record that caused it. One case per cause. */
+  securityReason: text("security_reason"),
+  sourceId: uuid("source_id"),
+  /** fast_disputes when it was opened. Changes the order of the queue and nothing else. */
+  priority: boolean().default(false).notNull(),
+  decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'date' }),
+  reviewUntil: timestamp("review_until", { withTimezone: true, mode: 'date' }),
+  warnedAt: timestamp("warned_at", { withTimezone: true, mode: 'date' }),
+  closedAt: timestamp("closed_at", { withTimezone: true, mode: 'date' }),
+  closeReason: text("close_reason"),
 }, (table) => [
   index("cases_queue").using("btree", table.status.asc().nullsLast(), table.decideBy.asc().nullsLast()),
-  uniqueIndex("one_open_case").using("btree", table.dealId.asc().nullsLast()).where(sql`(status <> 'closed'::text)`),
+  /** G-02: open means nobody has decided it yet. */
+  uniqueIndex("one_open_case").using("btree", table.dealId.asc().nullsLast()).where(sql`status = ANY (ARRAY['awaiting_reply'::text, 'evidence_requested'::text, 'ready_to_decide'::text])`),
+  uniqueIndex("one_case_per_security_event").on(table.securityReason, table.sourceId).where(sql`source_id IS NOT NULL`),
+  index("cases_by_deal").on(table.dealId),
   foreignKey({ columns: [table.assigneeId], foreignColumns: [staffUsers.id], name: "cases_assignee_id_fkey" }),
   foreignKey({ columns: [table.dealId], foreignColumns: [deals.id], name: "cases_deal_id_fkey" }),
   foreignKey({ columns: [table.subjectUserId], foreignColumns: [users.id], name: "cases_subject_user_id_fkey" }),
@@ -1121,21 +1136,64 @@ export const caseEvidence = ops.table("case_evidence", {
   authorId: uuid("author_id"),
   kind: text(),
   note: text(),
-  fileKeys: text("file_keys").array(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
   foreignKey({ columns: [table.caseId], foreignColumns: [cases.id], name: "case_evidence_case_id_fkey" }),
+  index("case_evidence_by_case").on(table.caseId),
+]);
+
+/** Files sent as evidence. The upload says whether each one has passed its checks. */
+export const caseEvidenceFiles = ops.table("case_evidence_files", {
+  mediaId: uuid("media_id").primaryKey().notNull(),
+  evidenceId: uuid("evidence_id").notNull(),
+  caption: text(),
+  position: smallint().notNull(),
+}, (table) => [
+  index("case_evidence_files_by_evidence").on(table.evidenceId),
+  foreignKey({ columns: [table.evidenceId], foreignColumns: [caseEvidence.id], name: "case_evidence_files_evidence_id_fkey" }),
+  foreignKey({ columns: [table.mediaId], foreignColumns: [uploads.id], name: "case_evidence_files_media_id_fkey" }),
+]);
+
+/** Who a case is between, and what each of them has done. */
+export const caseParties = ops.table("case_parties", {
+  caseId: uuid("case_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  role: text().notNull(),
+  mustReply: boolean("must_reply").notNull(),
+  repliedAt: timestamp("replied_at", { withTimezone: true, mode: 'date' }),
+  /** FR-14.5: each of them may ask once. */
+  reviewRequestedAt: timestamp("review_requested_at", { withTimezone: true, mode: 'date' }),
+  reviewReason: text("review_reason"),
+}, (table) => [
+  primaryKey({ columns: [table.caseId, table.userId], name: "case_parties_pkey" }),
+  index("case_parties_by_user").on(table.userId),
+  foreignKey({ columns: [table.caseId], foreignColumns: [cases.id], name: "case_parties_case_id_fkey" }),
+  foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "case_parties_user_id_fkey" }),
+  check("case_parties_role_valid", sql`role = ANY (ARRAY['renter'::text, 'landlord'::text, 'agent'::text, 'subject'::text])`),
+]);
+
+/** Staff who know a user, and so can't act on their cases (4.4). */
+export const staffRelations = ops.table("staff_relations", {
+  staffId: uuid("staff_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.staffId, table.userId], name: "staff_relations_pkey" }),
+  foreignKey({ columns: [table.staffId], foreignColumns: [staffUsers.id], name: "staff_relations_staff_id_fkey" }),
+  foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "staff_relations_user_id_fkey" }),
 ]);
 
 export const caseMessages = ops.table("case_messages", {
   id: uuid().primaryKey().notNull(),
   caseId: uuid("case_id").notNull(),
   senderType: text("sender_type").notNull(),
-  senderId: uuid("sender_id").notNull(),
+  senderId: uuid("sender_id"),
   body: text().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
 }, (table) => [
   foreignKey({ columns: [table.caseId], foreignColumns: [cases.id], name: "case_messages_case_id_fkey" }),
+  index("case_messages_by_case").on(table.caseId),
+  check("case_messages_sender_known", sql`(sender_type = 'system'::text) = (sender_id IS NULL)`),
 ]);
 
 export const caseDecisions = ops.table("case_decisions", {
@@ -1149,7 +1207,17 @@ export const caseDecisions = ops.table("case_decisions", {
   approvalStatus: text("approval_status").notNull(),
   approvedBy: uuid("approved_by"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
+  /** What the second person wrote. */
+  approvalReason: text("approval_reason"),
+  /** G-34: when case.decision_hold_days lets the money move. */
+  holdUntil: timestamp("hold_until", { withTimezone: true, mode: 'date' }),
+  /** When it took effect. Final but still empty: it is on hold, and nothing else may release the money. */
+  carriedOutAt: timestamp("carried_out_at", { withTimezone: true, mode: 'date' }),
+  /** A review changed it before it was carried out, so it never will be. */
+  supersededAt: timestamp("superseded_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  uniqueIndex("one_standing_decision").on(table.caseId, table.kind).where(sql`approval_status <> 'rejected'::text`),
+  check("case_decisions_outcome_valid", sql`outcome = ANY (ARRAY['release'::text, 'refund'::text, 'not_upheld'::text])`),
   foreignKey({ columns: [table.approvedBy], foreignColumns: [staffUsers.id], name: "case_decisions_approved_by_fkey" }),
   foreignKey({ columns: [table.caseId], foreignColumns: [cases.id], name: "case_decisions_case_id_fkey" }),
   foreignKey({ columns: [table.decidedBy], foreignColumns: [staffUsers.id], name: "case_decisions_decided_by_fkey" }),
@@ -1165,7 +1233,12 @@ export const evidenceRequests = ops.table("evidence_requests", {
   what: text(),
   dueAt: timestamp("due_at", { withTimezone: true, mode: 'date' }),
   answeredAt: timestamp("answered_at", { withTimezone: true, mode: 'date' }),
+  /** Time ran out with no answer. */
+  lapsedAt: timestamp("lapsed_at", { withTimezone: true, mode: 'date' }),
+  requestedBy: uuid("requested_by"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }),
 }, (table) => [
+  index("evidence_requests_by_case").on(table.caseId),
   foreignKey({ columns: [table.caseId], foreignColumns: [cases.id], name: "evidence_requests_case_id_fkey" }),
   foreignKey({ columns: [table.targetUser], foreignColumns: [users.id], name: "evidence_requests_target_user_fkey" }),
 ]);
@@ -1183,7 +1256,7 @@ export const auditLog = ops.table("audit_log", {
   evidence: jsonb(),
   ip: inet(),
   at: timestamp({ withTimezone: true, mode: 'date' }),
-});
+}, (table) => [index("audit_log_by_entity").on(table.entity, table.entityId)]);
 
 export const configValues = ops.table("config_values", {
   key: text().notNull(),

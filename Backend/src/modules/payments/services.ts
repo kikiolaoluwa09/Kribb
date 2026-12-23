@@ -38,6 +38,10 @@ export const createServices = (ctx: AppContext) => {
   const jobs = createJobs(ctx, { ...base, collections, due, accounts, reconciliation, cancellations, transfers, payouts, refunds, recoveries });
   const payments: PaymentsPort = {
     startCollection: collections.startCollection, heldForDeal: (dealId, tx) => base.ledger.balance(ACCOUNTS.held(dealId), tx),
+    async heldForDeals(ids) {
+      const found = await base.ledger.balances(ids.map((id) => ACCOUNTS.held(id)));
+      return new Map(ids.flatMap((id) => { const held = found.get(ACCOUNTS.held(id)); return held ? [[id, held] as const] : []; }));
+    },
     replayEvent: partnerEvents.replay, replayEvents: partnerEvents.replaySince, dailyTotals: views.dailyTotals,
   };
   const settlement: SettlementPort = { evaluateRelease: release.evaluateRelease, requestRefund: refunds.requestRefund };

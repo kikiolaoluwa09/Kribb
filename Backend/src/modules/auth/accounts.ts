@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
-import type { Actor, IdentityPort, Role, Tx, UserSummary, Uuid } from '../../contracts/index.js';
+import type { Actor, IdentityPort, Role, StaffRole, Tx, UserSummary, Uuid } from '../../contracts/index.js';
 import type { AppContext } from '../../context.js';
 import { maskPhone } from '../../platform/crypto/index.js';
 import { q, schema } from '../../platform/db/index.js';
@@ -14,6 +14,7 @@ import { inForce, readChecks } from './verified.js';
 export type UserRow = typeof schema.users.$inferSelect;
 const u = schema.users;
 const c = schema.verificationChecks;
+const su = schema.staffUsers;
 export const OPEN_CHANGES = ['code_pending', 'selfie_pending', 'manual_review'];
 /** A sign-in stays reportable for this long. */
 const REPORT_DAYS = 7;
@@ -89,6 +90,21 @@ export const createAccounts = (ctx: AppContext, sessions: Sessions) => {
     async lockSignIn(id, reason, tx) {
       const work = (t: Tx) => lock(t, id, reason, { type: 'system', job: 'identity.lock' });
       await (tx ? work(tx) : ctx.db.tx(work));
+    },
+    async restoreSignIn(id, reason, by, tx) {
+      const open = await q(tx).update(u).set({ status: 'active' }).where(and(eq(u.id, id), eq(u.status, 'locked'))).returning({ id: u.id });
+      if (open.length > 0) await ctx.audit(tx, { actor: by, action: 'user.unlocked', entity: { type: 'user', id }, before: { status: 'locked' }, after: { status: 'active' }, reason });
+      return open.length > 0;
+    },
+    async activeStaff(id, tx) {
+      const [row] = await ctx.db.on(tx).select({ id: su.id, roles: su.roles }).from(su).where(and(eq(su.id, id), eq(su.status, 'active')));
+      return row ? { id: row.id, roles: (row.roles ?? []) as StaffRole[] } : null;
+    },
+    /** Told to us, or the same email address on both accounts. */
+    async relatedUsers(id, tx) {
+      const db = ctx.db.on(tx);
+      const [told, own] = [await db.select({ id: schema.staffRelations.userId }).from(schema.staffRelations).where(eq(schema.staffRelations.staffId, id)), await db.select({ id: u.id }).from(u).innerJoin(su, eq(su.email, u.email)).where(eq(su.id, id))];
+      return [...new Set([...told, ...own].map((x) => x.id))];
     },
     async revokeAllSessions(id, _reason, tx) { await sessions.revokeAll(id, tx); },
     async anonymise(id, tx) {

@@ -30,6 +30,8 @@ export interface UploadService {
   readyKey(mediaId: Uuid, tx?: Tx): Promise<string>;
   /** The same, with the size of a picture. */
   readyFile(mediaId: Uuid, tx?: Tx): Promise<ReadyFile>;
+  /** Where each file has got to. One that doesn't exist is left out. */
+  states(mediaIds: Uuid[], tx?: Tx): Promise<Map<Uuid, { status: 'requested' | 'processing' | 'ready' | 'rejected'; contentType: string }>>;
   /** Short-lived link to a private file. The caller must have authorised the viewer. */
   readUrl(mediaId: Uuid): Promise<string>;
 }
@@ -153,6 +155,10 @@ export const createUploads = (d: { db: Db; clock: Clock; storage: ObjectStorage;
       const [row] = await d.db.on(tx).select().from(t).where(and(eq(t.id, id), eq(t.status, 'ready')));
       if (!row?.storageKey) throw fail('NOT_FOUND');
       return { key: row.storageKey, width: row.width, height: row.height };
+    },
+    async states(ids, tx) {
+      const rows = ids.length === 0 ? [] : await d.db.on(tx).select({ id: t.id, status: t.status, contentType: t.contentType }).from(t).where(inArray(t.id, ids));
+      return new Map(rows.map((r) => [r.id, { status: r.status as 'ready', contentType: r.contentType }]));
     },
     async readUrl(id) {
       return d.storage.presignGet({ bucket: 'private', key: await service.readyKey(id), ttlSeconds: 300 });
