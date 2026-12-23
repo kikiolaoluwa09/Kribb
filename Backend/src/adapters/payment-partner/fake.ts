@@ -180,10 +180,10 @@ export class FakePaymentPartner implements PaymentPartner {
   }
   /** The renter's money is on its way but not confirmed. */
   startPaying(ref: string) { const c = this.collection(ref); c.status = 'processing'; this.emitCollection('collection.processing', c); }
-  confirmPayment(ref: string, o: { amount?: Kobo; payerName?: string; nameMatch?: boolean } = {}) {
+  confirmPayment(ref: string, o: { amount?: Kobo; payerName?: string; nameMatch?: boolean | null } = {}) {
     const c = this.collection(ref);
     const amount = o.amount ?? c.due;
-    Object.assign(c, { status: 'confirmed', amountReceived: amount, payerName: o.payerName ?? 'TEST PAYER', payerNameMatch: o.nameMatch ?? true });
+    Object.assign(c, { status: 'confirmed', amountReceived: amount, payerName: o.payerName ?? 'TEST PAYER', payerNameMatch: o.nameMatch === undefined ? true : o.nameMatch });
     this.balance = add(this.balance, amount);
     this.record('collection', ref, amount);
     this.fee(ref, minKobo(applyBps(amount, bps(this.fees.collectionBps)), this.fees.collectionCap));

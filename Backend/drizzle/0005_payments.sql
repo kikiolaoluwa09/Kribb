@@ -7,7 +7,6 @@ CREATE SEQUENCE "money"."receipt_ref_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 922
 CREATE TABLE "core"."move_in_notices" (
 	"deal_id" uuid NOT NULL,
 	"day" smallint NOT NULL,
-	"case_id" uuid,
 	"created_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "move_in_notices_pkey" PRIMARY KEY("deal_id","day"),
 	CONSTRAINT "move_in_notices_day_check" CHECK ((day >= 1) AND (day <= 4))

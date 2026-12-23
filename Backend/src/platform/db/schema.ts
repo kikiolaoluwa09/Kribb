@@ -645,7 +645,6 @@ export const dealCancellations = core.table("deal_cancellations", {
 export const moveInNotices = core.table("move_in_notices", {
   dealId: uuid("deal_id").notNull(),
   day: smallint().notNull(),
-  caseId: uuid("case_id"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(),
 }, (table) => [
   primaryKey({ columns: [table.dealId, table.day], name: "move_in_notices_pkey"}),
